@@ -89,6 +89,22 @@ describe('getAppGuide', () => {
     expect(writtenAt.join(' ')).toMatch(/without an offset.*read as UTC/);
   });
 
+  it('the adding patient notes section documents the setting, the signed string, idempotency and a verifying example', () => {
+    const notes = getAppGuide('praxis')!.sections.find((s) => s.id === 'adding-patient-notes')!;
+    expect(notes).toBeDefined();
+    const text = JSON.stringify(notes);
+    for (const phrase of ['Accepts New Notes', 'off by default', 'noteId', '409', 'not_shared', '5,000', '5 seconds', '1,048,576']) {
+      expect(text).toContain(phrase);
+    }
+    const request = notes.blocks.find((b) => b.kind === 'code' && b.language === 'http')!.code!;
+    const [head, body] = request.split('\n\n');
+    const [, pathname] = /^POST (\S+) /.exec(head)!;
+    const [, t, signature] = /X-Praxis-Signature: t=(\d+),v1=([0-9a-f]{64})/.exec(head)!;
+    expect(head).toContain(`Content-Length: ${Buffer.byteLength(body)}`);
+    const secret = 'whsec_test_0123456789abcdef0123456789abcdef';
+    expect(createHmac('sha256', secret).update(`${t}.${pathname}\n${body}`).digest('hex')).toBe(signature);
+  });
+
   it('the FHIR mapping section documents the external-patient-id identifier system', () => {
     const guide = getAppGuide('praxis')!;
     const fhirMapping = guide.sections.find((s) => s.id === 'fhir-mapping')!;

@@ -199,7 +199,7 @@ export const praxisGuide: AppGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Praxis providers can read a patient\'s previous notes from your EMR. This is the one endpoint here that you host and Praxis calls. Praxis reads it live when someone opens the patient or visit page, and does not store or log what you return. It is read-only: nothing is written back to your EMR.',
+          text: 'Praxis providers can read a patient\'s previous notes from your EMR. This is an endpoint that you host and Praxis calls. Praxis reads it live when someone opens the patient or visit page, and does not store or log what you return. Reading writes nothing to your EMR. To also accept new notes from Praxis, see "Adding Patient Notes" below.',
         },
         {
           kind: 'paragraph',
@@ -261,7 +261,7 @@ export const praxisGuide: AppGuide = {
         {
           kind: 'note',
           tone: 'warning',
-          text: 'Your endpoint decides what is shared. Only return notes for a patient who belongs to the account that owns the signing secret and who is in Praxis care now; otherwise answer `404` or `403` as above. Pausing the connection in Praxis does not stop these reads. To stop them, clear the Patient Notes URL or refuse the request on your side.',
+          text: 'Your endpoint decides what is shared. Only return notes for a patient who belongs to the account that owns the signing secret and who is in Praxis care now; otherwise answer `404` or `403` as above. Pausing the connection in Praxis does not stop these reads (it does stop new notes being sent). To stop them, clear the Patient Notes URL or refuse the request on your side.',
         },
         {
           kind: 'table',
@@ -279,6 +279,128 @@ export const praxisGuide: AppGuide = {
         {
           kind: 'paragraph',
           text: 'Praxis sorts the notes itself, so you can send them in any order. It never requests an `externalPatientId` of `.` or `..`.',
+        },
+      ],
+    },
+    {
+      id: 'adding-patient-notes',
+      title: 'Adding Patient Notes',
+      blocks: [
+        {
+          kind: 'paragraph',
+          text: 'Praxis can also send a new note to your EMR, to the same address it reads from. The note is saved in your EMR: Praxis does not store or log its text. Praxis cannot edit or delete a note, so a correction arrives as a new note.',
+        },
+        {
+          kind: 'paragraph',
+          text: 'It is off by default. To turn it on, open your connection (Admin > EMR Connections, or Platform Admin > EMR Connections for CoFabri staff), choose **Edit Connection**, make sure **Patient Notes URL** is filled in, tick **Accepts New Notes**, then choose **Save Changes**. Without a Patient Notes URL, nothing is sent. Medoura connections need no setting. While a connection is paused, Praxis sends no new notes to it and shows "Adding Notes Is Paused for This EMR".',
+        },
+        {
+          kind: 'paragraph',
+          text: 'Only active Praxis users who are NPs or clinical support staff (including someone given clinical support access on top of another role), and who can open that patient, can add a note. View-only sessions cannot. Praxis takes the author name and role from its own record of the signed-in user, not from anything the user types.',
+        },
+        {
+          kind: 'paragraph',
+          text: 'Praxis sends a `POST` to your Patient Notes URL plus the percent-encoded `externalPatientId`, with a JSON body:',
+        },
+        {
+          kind: 'code',
+          language: 'http',
+          code:
+            'POST /praxis/patient-notes/your-emr-id-123 HTTP/1.1\nHost: emr.example.com\nAccept: application/json\nContent-Type: application/json\nContent-Length: 142\nX-Praxis-Signature: t=1735689600,v1=255513e5b12acfe4263485d21035a286a8115bdf31d9f8ea25ce25d337d0dc82\n\n{"noteId":"3f2b9c4e-8a1d-4e6f-9b2a-7c5d1e0f4a68","author":"Jordan Rivera","authorRole":"np","body":"Called the patient. Follow up next week."}',
+        },
+        {
+          kind: 'table',
+          table: {
+            headers: ['Field', 'Type', 'Meaning and Limits'],
+            rows: [
+              ['noteId', 'string', 'A UUID in lowercase that identifies this note. Store it with the note.'],
+              ['author', 'string', 'The name of the Praxis user who wrote the note. Treat it as plain text.'],
+              ['authorRole', 'string', '`np` or `clinical_support`.'],
+              ['body', 'string', 'Plain text, 1 to 5,000 characters. Praxis trims leading and trailing white space, turns `\\r\\n` line breaks into `\\n` and never sends a NUL character. Length is counted in UTF-16 code units, so most emoji count as two.'],
+            ],
+          },
+        },
+        {
+          kind: 'paragraph',
+          text: 'Check the signature before you parse the body. The header, secret and 5-minute window are the same as for reads, but the signed string also covers the body: the timestamp, a dot, the URL pathname, one newline character, then the raw request body, that is `"<t>.<url pathname>\\n<raw body>"`. The verification functions under "Verifying webhook signatures" work if you pass the pathname, newline and body as the raw body:',
+        },
+        {
+          kind: 'code',
+          language: 'javascript',
+          code:
+            "// rawBody is the request body as a UTF-8 string, before any JSON parsing.\nconst valid = verifyPraxisSignature(`${pathname}\\n${rawBody}`, secret, header);",
+        },
+        {
+          kind: 'code',
+          language: 'python',
+          code:
+            "# raw_body is the request body as bytes, before any JSON parsing.\nvalid = verify_praxis_signature(pathname.encode() + b'\\n' + raw_body, secret, header)",
+        },
+        {
+          kind: 'paragraph',
+          text: 'As with reads, use the whole pathname exactly as it arrives, still percent-encoded, without the host. The request above is a valid fixed example for the secret `whsec_test_0123456789abcdef0123456789abcdef`; its body is one line with no trailing newline (it is outside the 5-minute window now, so relax that check when testing with it). Answer `401` if verification fails.',
+        },
+        {
+          kind: 'paragraph',
+          text: 'When you save the note, answer `201`. If you already saved this `noteId` with the same content, answer `200` and do not create a second note. Both carry the same shape:',
+        },
+        {
+          kind: 'code',
+          language: 'json',
+          code:
+            '{\n  "note": {\n    "id": "3f2b9c4e-8a1d-4e6f-9b2a-7c5d1e0f4a68",\n    "author": "Jordan Rivera",\n    "writtenAt": "2026-03-14T16:30:00Z",\n    "body": "Called the patient. Follow up next week."\n  }\n}',
+        },
+        {
+          kind: 'table',
+          table: {
+            headers: ['Field', 'Type', 'Meaning'],
+            rows: [
+              ['id', 'string', 'Must be exactly the `noteId` Praxis sent, in lowercase. If it differs, Praxis does not treat the note as saved.'],
+              ['author', 'string or null', 'The name shown with the note.'],
+              ['writtenAt', 'string', 'When you saved the note, in ISO 8601, read the same way as for reads.'],
+              ['body', 'string', 'The note text, as plain text.'],
+            ],
+          },
+        },
+        {
+          kind: 'note',
+          tone: 'warning',
+          text: 'Make `noteId` unique in your database, so that two attempts arriving at the same time cannot create two notes. If the `noteId` already belongs to something else (another patient, or a different `author`, `authorRole` or `body`), answer `409` and change nothing. Return the saved note from your `GET` too, with the same `id`.',
+        },
+        {
+          kind: 'table',
+          table: {
+            headers: ['Your Answer', 'When to Send It', 'What Praxis Does'],
+            rows: [
+              ['201', 'The note is now saved.', 'Treats it as saved.'],
+              ['200', 'This `noteId` was already saved with this content.', 'Treats it as saved.'],
+              ['403', 'The patient is no longer in Praxis care. Send the JSON body `{"error":"not_shared"}` and save nothing. Any other 403 is treated like "Anything else" below.', 'Reports that the patient\'s notes are not shared.'],
+              ['404', 'You do not know this patient, they belong to another account, or note sharing is off on your side.', 'Reports that your EMR does not know the patient.'],
+              ['409', 'The `noteId` was already used for something else.', 'Reports a conflict.'],
+              ['Anything else', 'Including `400`, `401`, `429`, `5xx`, other `2xx` codes, a `403` without that body, and redirects. A `200` or `201` without a valid `note` for this `noteId` counts here too.', 'Treats the save as failed or unknown.'],
+            ],
+          },
+        },
+        {
+          kind: 'paragraph',
+          text: 'When a save does not succeed, the user keeps their text and can choose Retry. A failed or timed-out attempt does not prove that nothing was saved, so the same `noteId` may arrive again: this is why it must be safe to receive twice.',
+        },
+        {
+          kind: 'table',
+          table: {
+            headers: ['Limit', 'What Happens'],
+            rows: [
+              ['5 seconds', 'The whole exchange, your response body included, must finish in this time.'],
+              ['No automatic retries', 'Praxis makes one request per attempt. A person can retry with the same `noteId`.'],
+              ['No redirects', 'Praxis does not follow a redirect from your EMR. Put the final address in Patient Notes URL.'],
+              ['1 MB (1,048,576 bytes)', 'A larger response is rejected, and the note is not treated as saved. Send it uncompressed.'],
+            ],
+          },
+        },
+        {
+          kind: 'note',
+          tone: 'warning',
+          text: 'Your endpoint decides what is accepted. Only save a note for a patient who belongs to the account that owns the signing secret and who is in Praxis care now. The address rules for reads (`https`, public addresses only, no username, password, query string or fragment) apply to writes too.',
         },
       ],
     },
