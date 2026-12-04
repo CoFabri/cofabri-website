@@ -157,7 +157,7 @@ A modern web platform showcasing a suite of powerful SaaS applications, built wi
 
 4. Analytics Setup:
 
-   The site includes Google Analytics 4 and HotJar tracking with cookie consent management.
+   The site includes Google Analytics 4 tracking with cookie consent management.
    
    ### Cookie Consent
    - Users will see a cookie consent banner on their first visit
@@ -166,9 +166,8 @@ A modern web platform showcasing a suite of powerful SaaS applications, built wi
    - Consent is remembered for 1 year
    
    ### Analytics Configuration
-   To update the analytics IDs, edit the following files:
+   To update the analytics ID, edit the following file:
    - `src/components/ui/Analytics.tsx` - Replace `G-XXXXXXXXXX` with your GA4 ID
-   - `src/components/ui/Analytics.tsx` - Replace `1234567` with your HotJar Site ID
 
 5. Run the development server:
    ```bash
@@ -225,7 +224,7 @@ cofabri/
 │   │   │   ├── StatusIndicator.tsx  # System status indicator
 │   │   │   ├── LiveChat.tsx  # Live chat widget
 │   │   │   ├── SocialFeeds.tsx # Social media feeds
-│   │   │   ├── Analytics.tsx # Google Analytics & HotJar integration
+│   │   │   ├── Analytics.tsx # Google Analytics integration
 │   │   │   └── Features.tsx  # Feature showcase
 │   │   └── layout/           # Layout components
 │   ├── lib/                   # Utility functions and API clients

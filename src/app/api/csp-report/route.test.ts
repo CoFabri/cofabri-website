@@ -98,11 +98,11 @@ describe('summarizeCspReports', () => {
   it('reads Reporting API batches and caps how many it returns', () => {
     const batch = Array.from({ length: 25 }, () => ({
       type: 'csp-violation',
-      body: { effectiveDirective: 'connect-src', blockedURL: 'wss://ws.hotjar.com/api', documentURL: 'https://cofabri.com/' },
+      body: { effectiveDirective: 'connect-src', blockedURL: 'wss://ws.example.com/api', documentURL: 'https://cofabri.com/' },
     }));
     const out = summarizeCspReports(batch);
     expect(out).toHaveLength(10);
-    expect(out[0]).toMatchObject({ directive: 'connect-src', blocked: 'wss://ws.hotjar.com/api' });
+    expect(out[0]).toMatchObject({ directive: 'connect-src', blocked: 'wss://ws.example.com/api' });
   });
 
   it('ignores junk', () => {
