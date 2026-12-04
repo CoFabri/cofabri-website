@@ -6,6 +6,8 @@ import SupportForm from '@/components/marketing/SupportForm';
 import SupportChatGate from '@/components/marketing/SupportChatGate';
 import RevealSection from '@/components/marketing/RevealSection';
 import SupportIntro from './SupportIntro';
+import PoweredByMavenOs from '@/components/marketing/PoweredByMavenOs';
+import { getSupportBackend } from '@/lib/support/mavenos';
 
 const SUPPORT_CARDS = [
   {
@@ -81,6 +83,7 @@ export default function SupportPageContent() {
           <div id="support-form">
             <SupportForm />
           </div>
+          {getSupportBackend() === 'mavenos' && <PoweredByMavenOs source="support" />}
         </div>
       </RevealSection>
     </div>
