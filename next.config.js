@@ -1,12 +1,9 @@
-// Full-page Content Security Policy, sent as Report-Only for now. Every
-// third-party origin the site's own code loads is listed, but the HighLevel
-// chat widget (its URL comes from NEXT_PUBLIC_HIGHLEVEL_WIDGET_URL)
-// and GA4 load further scripts/frames/sockets of their own that can't be
-// enumerated from this repo. Watch /api/csp-report in the Vercel logs on
-// production, add anything legitimate, then rename the header to
-// Content-Security-Policy to enforce it. 'unsafe-inline' is needed for
-// Next's inline bootstrap scripts and the inline gtag snippets until
-// the site moves to nonces.
+// Full-page Content Security Policy, enforced. Every third-party origin the
+// site's own code loads is listed; blocked requests are logged by
+// /api/csp-report, so check those Vercel logs after adding any new third
+// party (including turning on the HighLevel widget). 'unsafe-inline' is still
+// needed for Next's inline bootstrap scripts and the inline gtag snippet
+// until the site moves to nonces.
 const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com https://widgets.leadconnectorhq.com https://*.leadconnectorhq.com https://*.msgsndr.com https://va.vercel-scripts.com https://vercel.live",
@@ -23,6 +20,9 @@ const contentSecurityPolicy = [
   "frame-ancestors 'self'",
   'report-uri /api/csp-report',
 ].join('; ');
+
+// /preview is left framable, as before.
+const previewSecurityPolicy = contentSecurityPolicy.replace("frame-ancestors 'self'; ", '');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -87,20 +87,18 @@ const nextConfig = {
         ],
       },
       {
-        // Full-page CSP for HTML pages (see contentSecurityPolicy above).
-        // /api is left out: the status widgets send their own strict CSP.
-        source: '/((?!api/|api$).*)',
-        headers: [{ key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy }],
-      },
-      {
-        // Pages may only be framed by cofabri.com itself. /api (the status
-        // widgets are meant to be embedded on other sites) and /preview
-        // are left out.
+        // Full-page CSP for HTML pages (see contentSecurityPolicy above), and
+        // framing by cofabri.com only. /api is left out: the status widgets
+        // send their own CSP and are meant to be embedded on other sites.
         source: '/((?!api/|api$|preview/|preview$).*)',
         headers: [
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
+      },
+      {
+        source: '/preview/:path*',
+        headers: [{ key: 'Content-Security-Policy', value: previewSecurityPolicy }],
       },
       {
         source: '/api/:path*',
