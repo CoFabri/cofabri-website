@@ -101,4 +101,24 @@ describe('POST /api/support', () => {
     expect(res.status).toBe(400);
     expect(f).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['success', () => new Response('{"id":"CS-1"}', { status: 200 })],
+    ['failure', () => new Response('{"message":"nope"}', { status: 500 })],
+  ])('logs counts, not file names or the applications value (%s)', async (_label, apiResponse) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse()));
+    const fd = await form({ applications: JSON.stringify(['private-app-value']) }).formData();
+    fd.append('screenshots', new File(['x'], 'jane-doe-results.png', { type: 'image/png' }));
+    await POST(new Request('http://localhost/api/support', { method: 'POST', body: fd }));
+    const calls = [...vi.mocked(console.log).mock.calls, ...vi.mocked(console.error).mock.calls];
+    expect(JSON.stringify(calls)).not.toMatch(/jane-doe-results|private-app-value/);
+    expect(calls.flat()).toContainEqual(expect.objectContaining({ applicationCount: 1, screenshotCount: 1 }));
+  });
+
+  it('does not log the raw applications value when it is not valid JSON', async () => {
+    const res = await POST(form({ applications: 'secretvalue' }));
+    expect(res.status).toBe(500);
+    const logged = vi.mocked(console.error).mock.calls.flat().map(String).join(' ');
+    expect(logged).not.toContain('secretvalue');
+  });
 });

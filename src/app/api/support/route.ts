@@ -65,7 +65,13 @@ export async function POST(request: Request) {
 
     // Parse applications array (cofabri-api's support endpoint only accepts a single
     // app_id, so we forward the first selected application, if any)
-    const applicationsArray = typeof applications === 'string' && applications ? JSON.parse(applications) : [];
+    let applicationsArray;
+    try {
+      applicationsArray = typeof applications === 'string' && applications ? JSON.parse(applications) : [];
+    } catch {
+      // A JSON.parse error message quotes the input, so it must not reach the log.
+      throw new Error('Invalid applications value');
+    }
 
     // Validate + normalize (trim, title-case names, lowercase email) in one
     // place — this is the security boundary; the client's own validation is
@@ -273,8 +279,8 @@ export async function POST(request: Request) {
       const errorSummary = errorBody?.errors ? errorBody.errors.map((e: { msg?: string }) => e.msg) : errorBody?.message || null;
       console.error('cofabri-api support submission failed:', apiRes.status, errorSummary, {
         subject: normalizedSubject,
-        applications: applicationsArray,
-        screenshots: screenshots.map(f => f.name),
+        applicationCount: Array.isArray(applicationsArray) ? applicationsArray.length : 0,
+        screenshotCount: screenshots.length,
         hasPhone: Boolean(normalizedPhone),
         timestamp: new Date().toISOString()
       });
@@ -289,8 +295,8 @@ export async function POST(request: Request) {
     console.log('Support form submission saved via cofabri-api:', {
       recordId: result.id,
       subject: normalizedSubject,
-      applications: applicationsArray,
-      screenshots: screenshots.map(f => f.name),
+      applicationCount: Array.isArray(applicationsArray) ? applicationsArray.length : 0,
+      screenshotCount: screenshots.length,
       hasPhone: Boolean(normalizedPhone),
       timestamp: new Date().toISOString()
     });
