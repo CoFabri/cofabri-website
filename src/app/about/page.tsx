@@ -5,7 +5,7 @@ import { getTeam } from '@/lib/api-client';
 import { missionStatement } from '@/components/marketing/about-content';
 
 export const metadata: Metadata = {
-  title: 'About',
+  title: { absolute: 'About CoFabri | The Software Studio Behind Focused Apps' },
   description: `The name, the mark, and the people behind CoFabri — one studio, every industry. ${missionStatement}`,
   openGraph: {
     title: 'About | CoFabri',

@@ -16,7 +16,7 @@ import type { DeveloperPortalApp } from '@/lib/developer-portal/types';
 
 export const metadata: Metadata = {
   title: 'Developers',
-  description: "API docs for CoFabri's apps, all in one place.",
+  description: "API documentation for CoFabri's apps in one place. Browse the API references to see what each app offers and how to connect your own tools and systems to it.",
   alternates: {
     canonical: '/developers',
   },
