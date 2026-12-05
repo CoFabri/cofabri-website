@@ -6,6 +6,9 @@ on:
   # Run on demand; PRs and branches use local verification to save Actions minutes.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   # Cloudflare's publicly documented "always passes" Turnstile test keypair
   # (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
@@ -21,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -47,6 +52,8 @@ jobs:
     needs: checks
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
