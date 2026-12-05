@@ -15,3 +15,6 @@ env.example
 /playwright-report/
 /test-results/
 /coverage/
+
+# Local tool state (holds a session key)
+.superpowers/
