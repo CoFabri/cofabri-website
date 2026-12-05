@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: AppDocsPageProps): Promise<Me
   if (!app) return { title: 'API Reference' };
   return {
     title: `${app.name} API reference`,
-    description: `Machine-readable API reference for ${app.name}, generated from its live OpenAPI spec.`,
+    description: `Machine-readable API reference for ${app.name}, generated from its live OpenAPI spec. Look up endpoints, request fields and responses before you build against it.`,
     alternates: { canonical: `/developers/${appId}` },
   };
 }

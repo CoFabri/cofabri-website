@@ -7,7 +7,7 @@ import { hasActiveRoadmap } from '@/lib/app-display';
 import { isRoadmapVisible } from '@/lib/roadmap-display';
 
 export const metadata: Metadata = {
-  title: 'Roadmap',
+  title: { absolute: "CoFabri Roadmap | What's Next, In Progress, and Released" },
   description: "See what's shipping next across the CoFabri suite, what's in progress, and what's been released — updated as it changes.",
   keywords: ['product roadmap', 'release notes', 'changelog', 'upcoming features'],
   alternates: {

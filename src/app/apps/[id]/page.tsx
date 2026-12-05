@@ -59,7 +59,8 @@ export async function generateMetadata({ params }: AppDetailPageProps): Promise<
   );
 
   return {
-    title: app.name,
+    // Gathr's name alone is too short for search results.
+    title: id === 'gathr' ? { absolute: 'Gathr: Group Scheduling and Attendance Tracking | CoFabri' } : app.name,
     description,
     alternates: {
       canonical: `/apps/${id}`,
