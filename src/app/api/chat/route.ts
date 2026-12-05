@@ -1,16 +1,11 @@
 import { NextResponse } from 'next/server';
 import { chatCookieHeader, readChatCookie, signChatToken, verifyChatToken } from '@/lib/chat/session';
+import { tryConsumeChat } from '@/lib/chat/limiter';
+import { clientIp } from '@/lib/preview-login-limiter';
 import { verifyTurnstile } from '@/lib/turnstile';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-// Takes the first x-forwarded-for entry: correct on Vercel, which overwrites the header with the real client address; off Vercel it can be client-supplied.
-function clientIp(request: Request): string {
-  return (
-    request.headers.get('x-real-ip')?.trim() || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-  );
-}
 
 export async function POST(request: Request) {
   const secret = process.env.CHAT_SESSION_SECRET;
@@ -33,7 +28,7 @@ export async function POST(request: Request) {
   const ip = clientIp(request);
   let setCookie: string | null = null;
 
-  if (!verifyChatToken(secret, readChatCookie(request.headers.get('cookie')))) {
+  if (!verifyChatToken(secret, ip, readChatCookie(request.headers.get('cookie')))) {
     const token = typeof body.turnstileToken === 'string' ? body.turnstileToken : '';
     if (!token) {
       return NextResponse.json({ error: 'verification_required' }, { status: 401 });
@@ -41,7 +36,15 @@ export async function POST(request: Request) {
     if (!(await verifyTurnstile(token, ip))) {
       return NextResponse.json({ error: 'verification_failed' }, { status: 401 });
     }
-    setCookie = chatCookieHeader(signChatToken(secret), process.env.NODE_ENV === 'production');
+    setCookie = chatCookieHeader(signChatToken(secret, ip), process.env.NODE_ENV === 'production');
+  }
+
+  // Only verified requests take a slot, so unverified junk cannot use up a visitor's budget.
+  if (!tryConsumeChat(ip, Date.now())) {
+    return NextResponse.json(
+      { error: 'rate_limited' },
+      { status: 429, headers: setCookie ? { 'Set-Cookie': setCookie } : undefined },
+    );
   }
 
   const forward: { messages: unknown; appId?: unknown } = { messages: body.messages };

@@ -125,6 +125,14 @@ export default function SupportChat() {
         setNotice('Please complete the security check again, then send your message.');
         return;
       }
+      if (response.status === 429) {
+        // Too many messages in a short time: keep the typed text so it can be sent shortly.
+        if (!verified) refreshWidget();
+        setMessages(history.slice(0, -1));
+        setInput(text);
+        setNotice('You are sending messages quickly. Please wait a few minutes and try again.');
+        return;
+      }
       if (response.status === 400) {
         // Conversation too long or invalid: not an outage. Offer a fresh start, keep the typed text.
         if (!verified) refreshWidget();
