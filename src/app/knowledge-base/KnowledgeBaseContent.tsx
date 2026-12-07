@@ -15,10 +15,13 @@ import StructuredData from '@/components/marketing/StructuredData';
 import { EmptyState } from '@/components/marketing/EmptyState';
 import { ErrorState } from '@/components/marketing/ErrorState';
 
-function formatDate(value: string): string {
+// Pinned to UTC: the server renders this in its own timezone (UTC on Vercel) and
+// the browser re-renders it in the visitor's, so a timestamp near midnight UTC
+// printed a different day on each side and failed hydration (React #418).
+export function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
 interface KnowledgeBaseContentProps {
