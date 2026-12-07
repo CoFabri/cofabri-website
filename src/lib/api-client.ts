@@ -698,6 +698,109 @@ export async function getPolicy(slug: string): Promise<Policy | null> {
   }
 }
 
+export interface SubprocessorProduct {
+  appId: string;
+  appName: string;
+  note: string | null;
+}
+
+export interface SubprocessorVendor {
+  id: string;
+  name: string;
+  legalName: string | null;
+  purpose: string;
+  status: 'in_use' | 'approved_not_in_use';
+  allProducts: boolean;
+  listUrl: string | null;
+  products: SubprocessorProduct[];
+}
+
+export interface SubprocessorVersion {
+  versionNumber: number;
+  publishedAt: string;
+  summary: string;
+  vendors: SubprocessorVendor[];
+}
+
+export interface SubprocessorList extends SubprocessorVersion {
+  earlierVersions: SubprocessorVersion[];
+}
+
+type Raw = Record<string, unknown>;
+const isRaw = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+const asStr = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+
+// Only https links are kept, so a bad value can never become a script link.
+function safeHttps(v: unknown): string | null {
+  const s = asStr(v);
+  if (!s) return null;
+  try {
+    return new URL(s).protocol === 'https:' ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+function mapSubprocessorVendors(raw: unknown): SubprocessorVendor[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SubprocessorVendor[] = [];
+  for (const v of raw) {
+    if (!isRaw(v)) continue;
+    const id = asStr(v.id);
+    const name = asStr(v.name);
+    const status = v.status === 'in_use' || v.status === 'approved_not_in_use' ? v.status : null;
+    if (!id || !name || !status) continue;
+    const products: SubprocessorProduct[] = [];
+    if (Array.isArray(v.products)) {
+      for (const p of v.products) {
+        if (!isRaw(p)) continue;
+        const appId = asStr(p.app_id);
+        if (!appId) continue;
+        products.push({ appId, appName: asStr(p.app_name) ?? appId, note: asStr(p.note) });
+      }
+    }
+    out.push({
+      id,
+      name,
+      legalName: asStr(v.legal_name),
+      purpose: asStr(v.purpose) ?? '',
+      status,
+      allProducts: v.all_products === true,
+      listUrl: safeHttps(v.list_url),
+      products,
+    });
+  }
+  return out;
+}
+
+function mapSubprocessorVersion(raw: unknown): SubprocessorVersion | null {
+  if (!isRaw(raw) || typeof raw.versionNumber !== 'number' || !asStr(raw.publishedAt)) return null;
+  return {
+    versionNumber: raw.versionNumber,
+    publishedAt: raw.publishedAt as string,
+    summary: asStr(raw.summary) ?? '',
+    vendors: mapSubprocessorVendors(raw.vendors),
+  };
+}
+
+// Returns null until the owner publishes the list in Core (the API answers 404 until then).
+export async function getSubprocessors(): Promise<SubprocessorList | null> {
+  try {
+    const raw = await apiFetch<unknown>('/web/content/subprocessors', { cache: 'no-store' });
+    const latest = mapSubprocessorVersion(raw);
+    if (!latest || !isRaw(raw)) return null;
+    const earlier = Array.isArray(raw.earlierVersions)
+      ? raw.earlierVersions.map(mapSubprocessorVersion).filter((v): v is SubprocessorVersion => v !== null)
+      : [];
+    return { ...latest, earlierVersions: earlier };
+  } catch (error) {
+    if (!(error instanceof CofabriApiError && error.status === 404)) {
+      console.error('Error fetching subprocessors:', error);
+    }
+    return null;
+  }
+}
+
 export interface Banner {
   id: string;
   title: string;
