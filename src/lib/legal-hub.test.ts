@@ -46,10 +46,16 @@ describe('buildHubLayout before any CoFabri document is published', () => {
     ]);
     expect(mos?.documents.at(-1)?.href).toBe('/legal/subprocessors#maven-os');
   });
-  it('leaves other apps exactly as they were', () => {
+  it('lists Subprocessors under every app card now, but no shared Privacy or Terms', () => {
     const t = layout.groups.find((g) => g.appId === 'tradecraft');
-    expect(titles(t)).toEqual(['Privacy Policy', 'Terms of Use']);
-    expect(layout.groups.map((g) => g.appId)).toEqual(['maven-os', 'tradecraft']);
+    expect(titles(t)).toEqual(['Privacy Policy', 'Terms of Use', 'Subprocessors']);
+    expect(layout.groups.map((g) => g.appId)).toEqual(['maven-os', 'medoura', 'praxis', 'rx-bridge', 'tradecraft']);
+    expect(titles(layout.groups.find((g) => g.appId === 'praxis'))).toEqual(['Subprocessors']);
+    expect(layout.groups.flatMap((g) => g.documents).some((d) => d.shared && d.kind !== 'subprocessors')).toBe(false);
+  });
+  it('leaves the cards as they were when no list is published', () => {
+    const l = buildHubLayout({ policies: tradecraft, apps, subprocessorsPublished: false });
+    expect(l.groups.map((g) => g.appId)).toEqual(['maven-os', 'tradecraft']);
   });
   it('omits the MavenOS Subprocessors link when no list is published', () => {
     const l = buildHubLayout({ policies: [], apps, subprocessorsPublished: false });

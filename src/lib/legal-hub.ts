@@ -98,7 +98,8 @@ function subprocessorsDoc(anchor?: string): HubDoc {
  *
  * - The CoFabri group (Privacy Notice, Terms of Use, Subprocessors) exists only once a CoFabri document is published.
  * - Each live product lists its own documents; for Privacy and Terms it has none of its own it gets the shared
- *   CoFabri one (never MavenOS or Medoura). Subprocessors is listed under every product.
+ *   CoFabri one (never MavenOS or Medoura), once a CoFabri document is published. Subprocessors is listed under every
+ *   product as soon as the list is published, whether or not any CoFabri document is.
  * - MavenOS always has a card linking to its documents where they live today.
  */
 export function buildHubLayout(input: {
@@ -119,7 +120,7 @@ export function buildHubLayout(input: {
   }
 
   const appIds = new Set<string>([MAVENOS_ID, ...ownByApp.keys()]);
-  if (cofabriLive) {
+  if (cofabriLive || subprocessorsPublished) {
     for (const app of apps) if (LIVE_STATUSES.includes(app.status)) appIds.add(app.id);
   }
 
@@ -145,7 +146,7 @@ export function buildHubLayout(input: {
       }
     }
 
-    if (subprocessorsPublished && (cofabriLive || appId === MAVENOS_ID)) docs.push(subprocessorsDoc(appId));
+    if (subprocessorsPublished) docs.push(subprocessorsDoc(appId));
 
     if (docs.length === 0) continue;
     groups.push({
