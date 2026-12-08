@@ -6,14 +6,20 @@ import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import Breadcrumbs from '@/components/marketing/Breadcrumbs';
 import PageHero from '@/components/marketing/PageHero';
 import { EmptyState } from '@/components/marketing/EmptyState';
-import { filterPolicyGroups, groupMatchesApp, type PolicyGroup } from '@/lib/policy-groups';
+import { groupMatchesApp } from '@/lib/policy-groups';
+import { filterHubGroups, type HubGroup } from '@/lib/legal-hub';
 import PolicyDocumentsSection from './PolicyDocumentsSection';
+import OtherDocumentsSection from './OtherDocumentsSection';
+import { Button } from '@/components/ui/button';
 
 interface LegalDocumentsContentProps {
-  policyGroups?: PolicyGroup[];
+  /** The CoFabri group first (when its documents are published), then one group per product. */
+  groups?: HubGroup[];
+  /** True once a CoFabri document is published. Until then the old "Other Documents" list is still shown. */
+  cofabriLive?: boolean;
 }
 
-export default function LegalDocumentsContent({ policyGroups = [] }: LegalDocumentsContentProps) {
+export default function LegalDocumentsContent({ groups: policyGroups = [], cofabriLive = false }: LegalDocumentsContentProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -23,7 +29,7 @@ export default function LegalDocumentsContent({ policyGroups = [] }: LegalDocume
 
   // An app with no published documents gets an empty page, never another app's documents.
   const appGroups = app ? policyGroups.filter((group) => groupMatchesApp(group, app)) : policyGroups;
-  const hasMatches = filterPolicyGroups(appGroups, searchInput).length > 0;
+  const hasMatches = filterHubGroups(appGroups, searchInput).length > 0;
 
   const updateURL = (newApp: string, newSearch: string) => {
     const params = new URLSearchParams();
@@ -87,14 +93,19 @@ export default function LegalDocumentsContent({ policyGroups = [] }: LegalDocume
       />
 
       {app && appGroups.length > 0 && (
-        <button type="button" onClick={showAll} className="mt-8 text-[15px] font-semibold text-primary">
+        <Button type="button" variant="outline" onClick={showAll} className="mt-8">
           Show All Documents
-        </button>
+        </Button>
       )}
 
-      {hasMatches ? (
-        <PolicyDocumentsSection groups={appGroups} search={searchInput} />
-      ) : (
+      {hasMatches && <PolicyDocumentsSection groups={appGroups} search={searchInput} />}
+
+      {/* Retired once the CoFabri documents are live; until then nothing disappears from this page. */}
+      {!cofabriLive && !app && (
+        <OtherDocumentsSection search={searchInput} hasHubMatches={hasMatches} onClearFilters={showAll} />
+      )}
+
+      {!hasMatches && (cofabriLive || app) && (
         <div className="mt-16">
           <EmptyState icon={<MagnifyingGlassIcon className="h-5 w-5" />} {...emptyState()} />
         </div>

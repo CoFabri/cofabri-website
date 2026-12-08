@@ -43,7 +43,7 @@ export function filterPolicyGroups(groups: PolicyGroup[], search: string): Polic
 const appKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Does `?app=` name this group? Case, spaces and hyphens do not matter (RxBridge = rx-bridge). */
-export function groupMatchesApp(group: PolicyGroup, app: string): boolean {
+export function groupMatchesApp(group: { appId: string; appName: string }, app: string): boolean {
   const key = appKey(app);
   return appKey(group.appId) === key || appKey(group.appName) === key;
 }

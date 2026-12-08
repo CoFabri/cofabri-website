@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { CoreLoader } from '@/components/ui/core-loader';
-import { getApps, getPolicies } from '@/lib/api-client';
-import { groupPoliciesByApp } from '@/lib/policy-groups';
+import { getApps, getPolicies, getSubprocessors } from '@/lib/api-client';
+import { buildHubLayout } from '@/lib/legal-hub';
 import LegalDocumentsContent from './LegalDocumentsContent';
 import { metadata } from './metadata';
 
@@ -10,10 +10,14 @@ export { metadata };
 
 export default async function LegalDocumentsPage() {
   // getApps, not getMarketingApps: a developers-only app (MavenOS) still has legal documents to name.
-  // Both helpers swallow API failures, so /legal still renders with only the old list.
-  const [policies, apps] = await Promise.all([getPolicies(), getApps().catch(() => [])]);
-  const appNames = Object.fromEntries(apps.map((a) => [a.id, a.name]));
-  const policyGroups = groupPoliciesByApp(policies, appNames);
+  // Every helper swallows API failures, so /legal still renders with whatever is available.
+  const [policies, apps, subprocessors] = await Promise.all([
+    getPolicies(),
+    getApps().catch(() => []),
+    getSubprocessors().catch(() => null),
+  ]);
+  const layout = buildHubLayout({ policies, apps, subprocessorsPublished: !!subprocessors });
+  const groups = layout.cofabri ? [layout.cofabri, ...layout.groups] : layout.groups;
 
   return (
     <Suspense fallback={
@@ -21,7 +25,7 @@ export default async function LegalDocumentsPage() {
         <CoreLoader size={52} />
       </div>
     }>
-      <LegalDocumentsContent policyGroups={policyGroups} />
+      <LegalDocumentsContent groups={groups} cofabriLive={layout.cofabriLive} />
     </Suspense>
   );
 }
