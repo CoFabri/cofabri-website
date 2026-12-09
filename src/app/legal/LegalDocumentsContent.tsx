@@ -7,7 +7,16 @@ import Breadcrumbs from '@/components/marketing/Breadcrumbs';
 import PageHero from '@/components/marketing/PageHero';
 import { EmptyState } from '@/components/marketing/EmptyState';
 import { groupMatchesApp } from '@/lib/policy-groups';
-import { filterHubGroups, type HubGroup } from '@/lib/legal-hub';
+import { filterPillClasses } from '@/lib/filter-pill';
+import {
+  filterHubByKind,
+  filterHubGroups,
+  isHubDocKind,
+  KIND_LABELS,
+  kindsPresent,
+  type HubDocKind,
+  type HubGroup,
+} from '@/lib/legal-hub';
 import PolicyDocumentsSection from './PolicyDocumentsSection';
 import OtherDocumentsSection from './OtherDocumentsSection';
 import { Button } from '@/components/ui/button';
@@ -26,14 +35,19 @@ export default function LegalDocumentsContent({ groups: policyGroups = [], cofab
 
   const [app, setApp] = useState(searchParams?.get('app')?.trim() || '');
   const [searchInput, setSearchInput] = useState(searchParams?.get('search') || '');
+  const typeParam = searchParams?.get('type')?.trim().toLowerCase() || '';
+  // An unknown ?type= is ignored, so an old link never lands on an empty page.
+  const [kind, setKind] = useState<HubDocKind | ''>(isHubDocKind(typeParam) ? typeParam : '');
 
   // An app with no published documents gets an empty page, never another app's documents.
   const appGroups = app ? policyGroups.filter((group) => groupMatchesApp(group, app)) : policyGroups;
-  const hasMatches = filterHubGroups(appGroups, searchInput).length > 0;
+  const shownGroups = filterHubByKind(appGroups, kind);
+  const hasMatches = filterHubGroups(shownGroups, searchInput).length > 0;
 
-  const updateURL = (newApp: string, newSearch: string) => {
+  const updateURL = (newApp: string, newSearch: string, newKind: HubDocKind | '' = kind) => {
     const params = new URLSearchParams();
     if (newApp) params.set('app', newApp);
+    if (newKind) params.set('type', newKind);
     if (newSearch) params.set('search', newSearch);
     const queryString = params.toString();
     router.push(queryString ? `${pathname || ''}?${queryString}` : pathname || '');
@@ -46,8 +60,19 @@ export default function LegalDocumentsContent({ groups: policyGroups = [], cofab
 
   const showAll = () => {
     setApp('');
+    setKind('');
     setSearchInput('');
-    updateURL('', '');
+    updateURL('', '', '');
+  };
+
+  const handleAppChange = (next: string) => {
+    setApp(next);
+    updateURL(next, searchInput);
+  };
+
+  const handleKindChange = (next: HubDocKind | '') => {
+    setKind(next);
+    updateURL(app, searchInput, next);
   };
 
   const emptyState = () => {
@@ -92,16 +117,52 @@ export default function LegalDocumentsContent({ groups: policyGroups = [], cofab
         }
       />
 
-      {app && appGroups.length > 0 && (
+      {policyGroups.length > 0 && (
+        <div className="mt-10 flex flex-col gap-4 border-b border-border pb-8">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="w-14 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">App</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => handleAppChange('')} className={filterPillClasses(!app)}>
+                All apps
+              </button>
+              {policyGroups.map((group) => (
+                <button
+                  key={group.appId}
+                  type="button"
+                  onClick={() => handleAppChange(group.appName)}
+                  className={filterPillClasses(!!app && groupMatchesApp(group, app))}
+                >
+                  {group.appName}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="w-14 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">Type</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => handleKindChange('')} className={filterPillClasses(!kind)}>
+                All types
+              </button>
+              {kindsPresent(policyGroups).map((k) => (
+                <button key={k} type="button" onClick={() => handleKindChange(k)} className={filterPillClasses(kind === k)}>
+                  {KIND_LABELS[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(app || kind) && appGroups.length > 0 && (
         <Button type="button" variant="outline" onClick={showAll} className="mt-8">
           Show All Documents
         </Button>
       )}
 
-      {hasMatches && <PolicyDocumentsSection groups={appGroups} search={searchInput} />}
+      {hasMatches && <PolicyDocumentsSection groups={shownGroups} search={searchInput} />}
 
       {/* Retired once the CoFabri documents are live; until then nothing disappears from this page. */}
-      {!cofabriLive && !app && (
+      {!cofabriLive && !app && !kind && (
         <OtherDocumentsSection search={searchInput} hasHubMatches={hasMatches} onClearFilters={showAll} />
       )}
 

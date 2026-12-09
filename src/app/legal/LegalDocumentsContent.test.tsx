@@ -64,6 +64,31 @@ describe('LegalDocumentsContent', () => {
     expect(html).toContain('Show All Documents');
   });
 
+  it('shows app and type filters, with All selected by default', () => {
+    const html = render(hub([cofabriDoc]));
+    expect(html).toContain('All apps');
+    expect(html).toContain('All types');
+    expect(html).toContain('>Tradecraft</button>');
+    expect(html).toContain('>Privacy</button>');
+    expect(html).toContain('>Terms</button>');
+  });
+
+  it('?type=terms shows only Terms documents, and combines with ?app=', () => {
+    query = 'type=terms';
+    let html = render(hub([cofabriDoc]));
+    expect(html).toContain('href="/legal/tradecraft-terms-of-use"');
+    expect(html).not.toContain('href="/legal/cofabri-privacy-notice"');
+    query = 'type=terms&app=luxier';
+    html = render(hub([cofabriDoc]));
+    expect(html).toContain('href="/legal/luxier-terms-of-use"');
+    expect(html).not.toContain('href="/legal/tradecraft-terms-of-use"');
+  });
+
+  it('an unknown ?type= is ignored instead of landing on an empty page', () => {
+    query = 'type=Policy';
+    expect(render(hub([cofabriDoc]))).toContain('href="/legal/cofabri-privacy-notice"');
+  });
+
   it('a search with no match says so once the old list is retired', () => {
     query = 'search=BAA';
     expect(render(hub([cofabriDoc]))).toContain('No documents match');

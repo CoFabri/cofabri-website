@@ -8,7 +8,7 @@ export const OWN_DOCUMENT_APP_IDS = ['maven-os', 'medoura'];
 
 const LIVE_STATUSES = ['Live', 'Active', 'Beta'];
 
-export type HubDocKind = 'privacy' | 'terms' | 'other' | 'dpa' | 'security' | 'subprocessors';
+export type HubDocKind = 'privacy' | 'terms' | 'other' | 'dpa' | 'security' | 'subprocessors' | 'billing';
 
 export interface HubDoc {
   id: string;
@@ -49,11 +49,49 @@ const MAVENOS_DOCUMENTS: { kind: HubDocKind; title: string; href: string }[] = [
   { kind: 'security', title: 'Security', href: `${MAVENOS_BASE}/security` },
 ];
 
-const KIND_RANK: Record<HubDocKind, number> = { privacy: 0, terms: 1, other: 2, dpa: 3, security: 4, subprocessors: 5 };
+const KIND_RANK: Record<HubDocKind, number> = {
+  privacy: 0,
+  terms: 1,
+  other: 2,
+  dpa: 3,
+  billing: 4,
+  security: 5,
+  subprocessors: 6,
+};
+
+/** Labels for the document-type filter, in display order. `?type=` takes the key. */
+export const KIND_LABELS: Record<HubDocKind, string> = {
+  privacy: 'Privacy',
+  terms: 'Terms',
+  dpa: 'Data Processing',
+  billing: 'Billing',
+  security: 'Security',
+  subprocessors: 'Subprocessors',
+  other: 'Other',
+};
+
+export function isHubDocKind(value: string): value is HubDocKind {
+  return Object.prototype.hasOwnProperty.call(KIND_LABELS, value);
+}
+
+/** The document types present in these groups, in display order. */
+export function kindsPresent(groups: HubGroup[]): HubDocKind[] {
+  const present = new Set(groups.flatMap((g) => g.documents.map((d) => d.kind)));
+  return (Object.keys(KIND_LABELS) as HubDocKind[]).filter((k) => present.has(k));
+}
+
+/** Keep only documents of one type; groups left empty drop out. */
+export function filterHubByKind<T extends HubGroup>(groups: T[], kind: HubDocKind | ''): T[] {
+  if (!kind) return groups;
+  return groups
+    .map((g) => ({ ...g, documents: g.documents.filter((d) => d.kind === kind) }))
+    .filter((g) => g.documents.length > 0);
+}
 
 export function policyKind(policy: Pick<PolicySummary, 'title' | 'slug'>): HubDocKind {
   const text = `${policy.title} ${policy.slug}`.toLowerCase();
   if (text.includes('subprocessor')) return 'subprocessors';
+  if (text.includes('billing')) return 'billing';
   if (text.includes('privacy')) return 'privacy';
   if (text.includes('terms')) return 'terms';
   if (text.includes('data processing')) return 'dpa';

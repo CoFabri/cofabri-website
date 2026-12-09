@@ -27,7 +27,7 @@ describe('policyKind', () => {
     expect(policyKind(policy('x-dpa', 'Data Processing Addendum', []))).toBe('dpa');
     expect(policyKind(policy('maven-os-data-processing-agreement', 'MavenOS Data Processing Agreement', []))).toBe('dpa');
     expect(policyKind(policy('maven-os-security', 'MavenOS Security', []))).toBe('security');
-    expect(policyKind(policy('maven-os-billing-authorization', 'MavenOS Billing Authorization', []))).toBe('other');
+    expect(policyKind(policy('maven-os-billing-authorization', 'MavenOS Billing Authorization', []))).toBe('billing');
   });
 });
 
@@ -131,8 +131,8 @@ describe('buildHubLayout once the MavenOS documents are in the library', () => {
     expect(mos?.documents.map((d) => d.href)).toEqual([
       '/legal/maven-os-privacy-notice',
       '/legal/maven-os-terms-of-service',
-      '/legal/maven-os-billing-authorization',
       '/legal/maven-os-data-processing-agreement',
+      '/legal/maven-os-billing-authorization',
       '/legal/maven-os-security',
       '/legal/subprocessors#maven-os',
     ]);
