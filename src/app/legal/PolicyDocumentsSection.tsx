@@ -2,7 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { filterHubGroups, type HubDoc, type HubGroup } from '@/lib/legal-hub';
+import CofabriLogo from '@/components/marketing/CofabriLogo';
+import { filterHubGroups, SHARED_APP_ID, type HubDoc, type HubGroup } from '@/lib/legal-hub';
 
 export function formatPolicyDate(dateString?: string): string {
   if (!dateString) return '';
@@ -18,7 +19,9 @@ function AppMark({ group }: { group: HubGroup }) {
       data-testid="app-mark"
       className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-transparent p-1.5 text-base font-semibold text-foreground"
     >
-      {group.faviconUrl ? (
+      {group.appId === SHARED_APP_ID ? (
+        <CofabriLogo height={24} variant="mark" clearSpace="dense" />
+      ) : group.faviconUrl ? (
         <Image
           src={group.faviconUrl}
           alt=""
@@ -94,7 +97,7 @@ export default function PolicyDocumentsSection({ groups, search }: PolicyDocumen
       {visibleGroups.map((group) => (
         <div key={group.appId} className="mt-10" data-group={group.appId}>
           <div className="flex items-center gap-3.5">
-            {group.appId !== 'cofabri' && <AppMark group={group} />}
+            <AppMark group={group} />
             <h3 className="m-0 text-[22px] font-semibold tracking-[-0.015em] text-foreground">{group.appName}</h3>
           </div>
           {group.appId === 'cofabri' && (

@@ -30,6 +30,11 @@ describe('PolicyDocumentsSection', () => {
     expect(html).toContain('data-testid="app-mark"');
     expect(html).not.toContain('background-color');
   });
+  it('the CoFabri group shows the site mark, not a letter', () => {
+    const html = renderToStaticMarkup(<PolicyDocumentsSection groups={groups} search="" />);
+    const cofabri = html.slice(html.indexOf('data-group="cofabri"'), html.indexOf('data-group="maven-os"'));
+    expect(cofabri).toContain('alt="CoFabri"');
+  });
   it('MavenOS links open mavenx.co in a new tab; the Subprocessors link carries the app anchor', () => {
     const html = renderToStaticMarkup(<PolicyDocumentsSection groups={groups} search="" />);
     expect(html).toContain('href="https://mavenx.co/mavenos/security" target="_blank" rel="noopener noreferrer"');
