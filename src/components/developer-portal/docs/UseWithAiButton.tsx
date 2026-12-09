@@ -38,7 +38,7 @@ export function UseWithAiButton({ appName, specUrl, llmsTxtUrl }: { appName: str
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center gap-2 rounded-lg border border-accent-solid/25 bg-accent px-3.5 py-2 text-[13.5px] font-semibold text-accent-foreground hover:border-accent-solid/50">
+        <button className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-accent-solid/25 bg-accent px-3.5 py-2 text-[13.5px] font-semibold text-accent-foreground hover:border-accent-solid/50">
           <span className="font-mono text-[12px]">{'{ }'}</span>
           Use with AI
         </button>

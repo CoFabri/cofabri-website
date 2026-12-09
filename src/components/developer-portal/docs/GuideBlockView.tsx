@@ -42,8 +42,8 @@ export function GuideBlockView({ block }: { block: GuideBlock }) {
             {block.table.rows.map((row, i) => (
               <tr key={i} className="border-b border-border/50">
                 {row.map((cell, j) => (
-                  <td key={j} className={`py-2.5 pr-4 [overflow-wrap:anywhere] ${j === 0 ? 'font-mono text-[13px] font-medium text-foreground' : 'text-muted-foreground'}`}>
-                    {cell}
+                  <td key={j} className={`py-2.5 pr-4 ${j === 0 ? '' : '[overflow-wrap:anywhere]'} ${j === 0 ? 'font-mono text-[13px] font-medium text-foreground' : 'text-muted-foreground'}`}>
+                    {j === 0 ? cell.split(/(?<=_)/).flatMap((part, k) => (k === 0 ? [part] : [<wbr key={k} />, part])) : cell}
                   </td>
                 ))}
               </tr>

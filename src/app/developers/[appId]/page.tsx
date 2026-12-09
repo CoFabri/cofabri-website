@@ -127,15 +127,15 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
   return (
     <div className="min-h-screen bg-background">
       <div className="h-[3px] bg-accent-solid" />
-      <header className="flex h-[60px] items-center justify-between gap-6 border-b border-border px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link href="/developers" className="text-sm text-muted-foreground hover:text-foreground">
-            ← Developers
+      <header className="flex h-[60px] items-center justify-between gap-3 border-b border-border px-4 min-[400px]:gap-6 min-[400px]:px-6">
+        <div className="flex min-w-0 items-center gap-2 min-[400px]:gap-3">
+          <Link href="/developers" aria-label="Developers" className="flex-none text-sm text-muted-foreground hover:text-foreground">
+            ←<span className="hidden min-[400px]:inline"> Developers</span>
           </Link>
-          <span className="text-border-strong">/</span>
+          <span className="hidden text-border-strong min-[400px]:inline">/</span>
           <AppMonogram appId={app.id} appName={app.name} faviconUrl={app.faviconUrl} size={22} />
           <span className="truncate text-[14px] font-medium text-foreground">{app.name}</span>
-          <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-[12px] text-muted-foreground">v{spec.info.version}</span>
+          <span className="hidden flex-none rounded-md bg-muted px-2 py-0.5 font-mono text-[12px] text-muted-foreground min-[480px]:inline">v{spec.info.version}</span>
         </div>
         <div className="flex flex-none items-center gap-2">
           <UseWithAiButton appName={app.name} specUrl={specUrl} llmsTxtUrl={llmsTxtUrl} />

@@ -43,9 +43,9 @@ export function EndpointCard({ endpoint }: { endpoint: SpecEndpoint }) {
             </div>
             <div className="mt-2 border-t border-border">
               {operation.parameters.map((p) => (
-                <div key={p.name} className="grid grid-cols-[minmax(0,180px)_100px_minmax(0,1fr)] gap-4 border-b border-border/60 py-2.5 text-[13.5px]">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-mono font-medium text-foreground">{p.name}</span>
+                <div key={p.name} className="grid grid-cols-1 gap-1 border-b border-border/60 py-2.5 text-[13.5px] sm:grid-cols-[minmax(0,180px)_100px_minmax(0,1fr)] sm:gap-4">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-mono font-medium text-foreground [overflow-wrap:anywhere]">{p.name}</span>
                     <span className={`font-mono text-[11px] ${p.required ? 'text-danger' : 'text-muted-foreground'}`}>
                       {p.required ? 'required' : 'optional'}
                     </span>

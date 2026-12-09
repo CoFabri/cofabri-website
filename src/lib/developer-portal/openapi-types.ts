@@ -20,6 +20,8 @@ export interface OpenApiSchema {
 }
 
 export interface OpenApiParameter {
+  /** A reference such as `#/components/parameters/Org`; resolved by flattenEndpoints, never present on a rendered parameter. */
+  $ref?: string;
   name: string;
   in: string;
   required?: boolean;
@@ -49,6 +51,7 @@ export interface OpenApiDocument {
   components?: {
     securitySchemes?: Record<string, { type: string; scheme?: string; in?: string; name?: string; description?: string }>;
     schemas?: Record<string, OpenApiSchema>;
+    parameters?: Record<string, OpenApiParameter>;
   };
   paths: Record<string, Record<string, OpenApiOperation>>;
 }
@@ -59,12 +62,41 @@ export interface SpecEndpoint {
   operation: OpenApiOperation;
 }
 
-/** Flattens spec.paths into a list, sorted by tag then path -- the shape every render component actually wants to iterate. */
+const HTTP_METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
+
+/** Looks up a `#/components/parameters/<Name>` reference. A parameter that is already inline is returned as it is. */
+function resolveParameter(spec: OpenApiDocument, param: OpenApiParameter): OpenApiParameter | null {
+  const ref = param.$ref;
+  if (!ref) return param;
+  const match = /^#\/components\/parameters\/(.+)$/.exec(ref);
+  const target = match ? spec.components?.parameters?.[match[1]] : undefined;
+  return target ?? null;
+}
+
+/**
+ * Flattens spec.paths into a list, sorted by tag then path -- the shape every render component actually wants to iterate.
+ * Parameters written as `$ref` (and ones declared once for a whole path) are resolved so the page shows real names.
+ */
 export function flattenEndpoints(spec: OpenApiDocument): SpecEndpoint[] {
   const out: SpecEndpoint[] = [];
   for (const [path, methods] of Object.entries(spec.paths || {})) {
-    for (const [method, operation] of Object.entries(methods)) {
-      out.push({ method, path, operation });
+    // A path item may also carry a `parameters` array shared by all of its methods, which the type above does not model.
+    const item = methods as Record<string, unknown>;
+    const pathLevel = Array.isArray(item.parameters) ? (item.parameters as OpenApiParameter[]) : [];
+    for (const [method, value] of Object.entries(item)) {
+      if (!HTTP_METHODS.has(method.toLowerCase()) || Array.isArray(value)) continue;
+      const operation = value as OpenApiOperation;
+      const merged = [...pathLevel, ...(operation.parameters ?? [])]
+        .map((p) => resolveParameter(spec, p))
+        .filter((p): p is OpenApiParameter => p !== null);
+      const seen = new Set<string>();
+      const parameters = merged.filter((p) => {
+        const key = `${p.in}:${p.name}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      out.push({ method, path, operation: parameters.length > 0 ? { ...operation, parameters } : operation });
     }
   }
   return out;
