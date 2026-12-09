@@ -24,7 +24,7 @@ describe('policyKind', () => {
   it('reads the kind from title or slug', () => {
     expect(policyKind(privacy)).toBe('privacy');
     expect(policyKind(terms)).toBe('terms');
-    expect(policyKind(policy('x-dpa', 'Data Processing Addendum', []))).toBe('other');
+    expect(policyKind(policy('x-dpa', 'Data Processing Addendum', []))).toBe('dpa');
     expect(policyKind(policy('maven-os-data-processing-agreement', 'MavenOS Data Processing Agreement', []))).toBe('dpa');
     expect(policyKind(policy('maven-os-security', 'MavenOS Security', []))).toBe('security');
     expect(policyKind(policy('maven-os-billing-authorization', 'MavenOS Billing Authorization', []))).toBe('other');
