@@ -42,7 +42,6 @@ describe('renderPolicyHtml', () => {
   });
   it('keeps https, mailto, relative and anchor links; opens external ones safely', () => {
     expect(renderPolicyHtml('[a](https://example.com)')).toContain('href="https://example.com" target="_blank" rel="noopener noreferrer"');
-    expect(renderPolicyHtml('[a](mailto:x@y.com)')).toContain('href="mailto:x@y.com"');
     expect(renderPolicyHtml('[a](/legal/other)')).toContain('href="/legal/other"');
     expect(renderPolicyHtml('[a](#sec)')).toContain('href="#sec"');
   });
@@ -110,5 +109,17 @@ describe('renderPolicyHtml', () => {
     expect(renderPolicyHtml('![x](https://example.com/a.png)')).not.toContain('<img');
     expect(renderPolicyHtml('')).toBe('');
     expect(renderPolicyHtml('   \n ')).toBe('');
+  });
+  it('hides email addresses from the page source: plain text and mailto links become character codes in a marked span', () => {
+    const plain = renderPolicyHtml('Write to legal@cofabri.com for questions.');
+    expect(plain).not.toContain('legal@cofabri.com');
+    expect(plain).not.toContain('@');
+    expect(plain).toContain('data-obf-email');
+    expect(plain).toContain('&#108;&#101;&#103;&#97;&#108;&#64;');
+    const link = renderPolicyHtml('[email us](mailto:security@cofabri.com)');
+    expect(link).not.toContain('security@cofabri.com');
+    expect(link).not.toContain('mailto');
+    expect(link).toContain('data-obf-email');
+    expect(renderPolicyHtml('[a](https://example.com/a@b.co)')).toContain('href="https://example.com/a@b.co"');
   });
 });

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getApps, getPolicy } from '@/lib/api-client';
 import { renderPolicyHtml } from '@/lib/policy-markdown';
 import Breadcrumbs from '@/components/marketing/Breadcrumbs';
+import EmailLinks from '@/components/legal/EmailLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,6 +105,7 @@ export default async function LegalDocumentPage({ params }: LegalDocumentPagePro
           )}
         </div>
       </div>
+      <EmailLinks />
     </div>
   );
 }

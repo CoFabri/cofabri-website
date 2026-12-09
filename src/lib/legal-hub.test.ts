@@ -25,6 +25,9 @@ describe('policyKind', () => {
     expect(policyKind(privacy)).toBe('privacy');
     expect(policyKind(terms)).toBe('terms');
     expect(policyKind(policy('x-dpa', 'Data Processing Addendum', []))).toBe('other');
+    expect(policyKind(policy('maven-os-data-processing-agreement', 'MavenOS Data Processing Agreement', []))).toBe('dpa');
+    expect(policyKind(policy('maven-os-security', 'MavenOS Security', []))).toBe('security');
+    expect(policyKind(policy('maven-os-billing-authorization', 'MavenOS Billing Authorization', []))).toBe('other');
   });
 });
 
@@ -109,5 +112,30 @@ describe('filterHubGroups', () => {
     const layout = buildHubLayout({ policies: [privacy], apps, subprocessorsPublished: true });
     expect(filterHubGroups(layout.groups, 'medoura').map((g) => g.appId)).toEqual(['medoura']);
     expect(filterHubGroups(layout.groups, 'zzz')).toEqual([]);
+  });
+});
+
+describe('buildHubLayout once the MavenOS documents are in the library', () => {
+  const mavenos = [
+    policy('maven-os-terms-of-service', 'MavenOS Terms of Service', ['maven-os']),
+    policy('maven-os-privacy-notice', 'MavenOS Privacy Notice', ['maven-os']),
+    policy('maven-os-data-processing-agreement', 'MavenOS Data Processing Agreement', ['maven-os']),
+    policy('maven-os-security', 'MavenOS Security', ['maven-os']),
+    policy('maven-os-billing-authorization', 'MavenOS Billing Authorization', ['maven-os']),
+  ];
+  const layout = buildHubLayout({ policies: [...mavenos, privacy, terms], apps, subprocessorsPublished: true });
+  const mos = layout.groups.find((g) => g.appId === 'maven-os');
+
+  it('links all five to cofabri.com pages, with no leftover mavenx.co link and no shared CoFabri document', () => {
+    expect(mos?.documents.some((d) => d.external)).toBe(false);
+    expect(mos?.documents.map((d) => d.href)).toEqual([
+      '/legal/maven-os-privacy-notice',
+      '/legal/maven-os-terms-of-service',
+      '/legal/maven-os-billing-authorization',
+      '/legal/maven-os-data-processing-agreement',
+      '/legal/maven-os-security',
+      '/legal/subprocessors#maven-os',
+    ]);
+    expect(mos?.documents.some((d) => d.shared && d.kind !== 'subprocessors')).toBe(false);
   });
 });

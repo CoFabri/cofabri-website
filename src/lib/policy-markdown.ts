@@ -10,6 +10,26 @@ const SAFE_HREF = /^(https?:|mailto:|\/(?![\/\\])|#)/i;
 const UNSAFE_HREF_CHARS = /[\u0000-\u0020\u007f]/;
 const slug = (s: string) => s.toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+const decodeURIComponentSafe = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+// Anti-scraping: an address is written into the page as numeric character codes inside a marked span, so a plain
+// text or regex scrape of the HTML does not find it. A small client piece (EmailLinks) turns each span into a mailto
+// link after the page loads. The stored policy text is never changed; this happens only when the page is built.
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+const encodeChars = (s: string) => Array.from(s, (c) => `&#${c.codePointAt(0)};`).join('');
+export const hideEmail = (address: string) => `<span class="obf-email" data-obf-email>${encodeChars(address)}</span>`;
+export const hideEmailsInHtml = (html: string) =>
+  html
+    .split(/(<[^>]*>)/)
+    .map((part) => (part.startsWith('<') ? part : part.replace(EMAIL, (m) => hideEmail(m))))
+    .join('');
+
 const policyMarked = new Marked({
   gfm: true,
   breaks: false,
@@ -28,6 +48,8 @@ const policyMarked = new Marked({
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
       if (!href || UNSAFE_HREF_CHARS.test(href) || !SAFE_HREF.test(href)) return text;
+      const mail = /^mailto:([^?#]+)/i.exec(href);
+      if (mail) return hideEmail(decodeURIComponentSafe(mail[1]));
       const external = /^https?:\/\//i.test(href);
       return `<a href="${escapeHtml(href)}"${title ? ` title="${escapeHtml(title)}"` : ''}${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${text}</a>`;
     },
@@ -42,5 +64,5 @@ export function renderPolicyHtml(markdown: string): string {
   if (first !== -1 && tokens[first].type === 'heading' && (tokens[first] as { depth: number }).depth === 1) {
     tokens.splice(first, 1);
   }
-  return policyMarked.parser(tokens);
+  return hideEmailsInHtml(policyMarked.parser(tokens));
 }

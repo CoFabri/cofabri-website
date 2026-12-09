@@ -56,6 +56,8 @@ export function policyKind(policy: Pick<PolicySummary, 'title' | 'slug'>): HubDo
   if (text.includes('subprocessor')) return 'subprocessors';
   if (text.includes('privacy')) return 'privacy';
   if (text.includes('terms')) return 'terms';
+  if (text.includes('data processing')) return 'dpa';
+  if (text.includes('security') && !text.includes('policy')) return 'security';
   return 'other';
 }
 
