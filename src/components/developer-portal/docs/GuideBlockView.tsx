@@ -4,7 +4,7 @@ import type { GuideBlock } from '@/lib/developer-portal/guides/types';
 
 export function GuideBlockView({ block }: { block: GuideBlock }) {
   if (block.kind === 'paragraph') {
-    return <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">{block.text}</p>;
+    return <p className="mt-3 [overflow-wrap:anywhere] max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">{block.text}</p>;
   }
 
   if (block.kind === 'note') {
@@ -12,7 +12,7 @@ export function GuideBlockView({ block }: { block: GuideBlock }) {
       block.tone === 'warning'
         ? 'border-warning/25 bg-warning/10 text-foreground'
         : 'border-accent-solid/20 bg-accent text-accent-foreground';
-    return <div className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-relaxed ${tone}`}>{block.text}</div>;
+    return <div className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] ${tone}`}>{block.text}</div>;
   }
 
   if (block.kind === 'code') {
@@ -42,7 +42,7 @@ export function GuideBlockView({ block }: { block: GuideBlock }) {
             {block.table.rows.map((row, i) => (
               <tr key={i} className="border-b border-border/50">
                 {row.map((cell, j) => (
-                  <td key={j} className={`py-2.5 pr-4 ${j === 0 ? 'font-mono text-[13px] font-medium text-foreground' : 'text-muted-foreground'}`}>
+                  <td key={j} className={`py-2.5 pr-4 [overflow-wrap:anywhere] ${j === 0 ? 'font-mono text-[13px] font-medium text-foreground' : 'text-muted-foreground'}`}>
                     {cell}
                   </td>
                 ))}

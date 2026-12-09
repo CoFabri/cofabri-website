@@ -27,13 +27,13 @@ export function EndpointCard({ endpoint }: { endpoint: SpecEndpoint }) {
         <span className={`rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide ${methodClass}`}>
           {method}
         </span>
-        <span className="font-mono text-[14px] text-foreground">{path}</span>
+        <span className="min-w-0 font-mono text-[14px] text-foreground [overflow-wrap:anywhere]">{path}</span>
         {operation.summary ? <span className="ml-auto text-[14px] font-semibold text-foreground">{operation.summary}</span> : null}
       </div>
 
       <div className="px-5 py-5">
         {operation.description ? (
-          <p className="max-w-[680px] text-[14.5px] leading-relaxed text-muted-foreground">{operation.description}</p>
+          <p className="max-w-[680px] text-[14.5px] [overflow-wrap:anywhere] leading-relaxed text-muted-foreground">{operation.description}</p>
         ) : null}
 
         {operation.parameters && operation.parameters.length > 0 ? (

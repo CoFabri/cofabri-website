@@ -70,7 +70,7 @@ function NoDocsState({
       <h1 className="mt-6 text-[28px] font-semibold tracking-tight text-balance">
         {unreachable ? `We couldn't load the ${appName} API reference` : `${appName} has no public API docs yet`}
       </h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 [overflow-wrap:anywhere] text-[15px] leading-relaxed text-muted-foreground">
         {unreachable
           ? `The ${appName} API reference is temporarily unavailable. Please try again in a few minutes.`
           : `We publish each app's API reference straight from its own OpenAPI spec, and ${appName} hasn't published one yet. Check back soon, or get in touch if you need API access.`}
@@ -155,7 +155,7 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
             {spec.info.description ? (
               <p className="mt-4 max-w-[640px] text-[17px] leading-relaxed text-muted-foreground">{spec.info.description}</p>
             ) : null}
-            {guide?.intro ? <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">{guide.intro}</p> : null}
+            {guide?.intro ? <p className="mt-3 [overflow-wrap:anywhere] max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">{guide.intro}</p> : null}
 
             {baseUrl ? (
               <div className="mt-6 flex items-center gap-3 rounded-lg border border-border bg-surface-sunken px-3.5 py-2.5">
