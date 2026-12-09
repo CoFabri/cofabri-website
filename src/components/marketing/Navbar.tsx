@@ -145,7 +145,7 @@ const Navbar = ({
       }
     >
       <TooltipProvider delayDuration={200}>
-      <nav className="max-w-[1200px] mx-auto px-6 sm:px-10 h-[68px] flex items-center justify-between gap-6">
+      <nav className="max-w-[1200px] mx-auto px-4 min-[360px]:px-6 sm:px-10 h-[68px] flex items-center justify-between gap-3 min-[360px]:gap-6">
         <div className="flex items-center flex-shrink-0">{ink && inkLogo ? inkLogo : logo}</div>
 
         <ul className="hidden lg:flex duo:hidden items-center gap-1">
@@ -210,8 +210,9 @@ const Navbar = ({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden duo:flex">
-          <StatusIndicator />
+        <div className="flex items-center gap-1.5 min-[360px]:gap-2 lg:hidden duo:flex">
+          {/* The logo plus three buttons need ~276px; below 320px (first-generation folding phones) the status dot gives way. */}
+          <span className="inline-flex max-[319px]:hidden"><StatusIndicator /></span>
           <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

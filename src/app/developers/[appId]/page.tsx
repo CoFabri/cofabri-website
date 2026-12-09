@@ -151,9 +151,9 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
               <AppMonogram appId={app.id} appName={app.name} faviconUrl={app.faviconUrl} size={40} />
               <div className="font-mono text-[12px] uppercase tracking-wide text-muted-foreground">{app.name} · REST API</div>
             </div>
-            <h1 className="mt-3 text-[36px] font-semibold leading-tight tracking-tight">{spec.info.title}</h1>
+            <h1 className="mt-3 text-[36px] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">{spec.info.title}</h1>
             {spec.info.description ? (
-              <p className="mt-4 max-w-[640px] text-[17px] leading-relaxed text-muted-foreground">{spec.info.description}</p>
+              <p className="mt-4 max-w-[640px] [overflow-wrap:anywhere] text-[17px] leading-relaxed text-muted-foreground">{spec.info.description}</p>
             ) : null}
             {guide?.intro ? <p className="mt-3 [overflow-wrap:anywhere] max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">{guide.intro}</p> : null}
 
@@ -178,8 +178,8 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
 
           {groups.map((group) => (
             <div key={group.tag} id={tagAnchor(group.tag)} className="mt-14 scroll-mt-24">
-              <div className="flex items-baseline gap-3">
-                <h2 className="text-[22px] font-semibold tracking-tight">{group.tag}</h2>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="text-[22px] font-semibold tracking-tight [overflow-wrap:anywhere]">{group.tag}</h2>
                 <span className="font-mono text-[12px] text-muted-foreground">
                   {group.endpoints.length} endpoint{group.endpoints.length === 1 ? '' : 's'}
                 </span>
