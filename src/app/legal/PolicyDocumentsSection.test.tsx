@@ -28,7 +28,7 @@ describe('PolicyDocumentsSection', () => {
     expect(html).toContain('href="/legal/cofabri-privacy-notice"');
     expect(html).toContain('Shared CoFabri Document');
     expect(html).toContain('data-testid="app-mark"');
-    expect(html).toContain('background-color:#14594C');
+    expect(html).not.toContain('background-color');
   });
   it('MavenOS links open mavenx.co in a new tab; the Subprocessors link carries the app anchor', () => {
     const html = renderToStaticMarkup(<PolicyDocumentsSection groups={groups} search="" />);

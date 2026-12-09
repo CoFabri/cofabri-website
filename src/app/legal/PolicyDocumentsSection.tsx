@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
-import { pickReadableTextColor } from '@/lib/app-display';
 import { filterHubGroups, type HubDoc, type HubGroup } from '@/lib/legal-hub';
 
 export function formatPolicyDate(dateString?: string): string {
@@ -12,16 +11,12 @@ export function formatPolicyDate(dateString?: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
-
-/** The app's mark on its brand colour; the first letter when the app has no mark. */
+/** The app's mark on a plain background; the first letter when the app has no mark. */
 function AppMark({ group }: { group: HubGroup }) {
-  const color = group.primaryColor && HEX.test(group.primaryColor) ? group.primaryColor : undefined;
   return (
     <span
       data-testid="app-mark"
-      className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-border bg-muted p-1.5 text-base font-semibold text-foreground"
-      style={color ? { backgroundColor: color, color: pickReadableTextColor(color) } : undefined}
+      className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-transparent p-1.5 text-base font-semibold text-foreground"
     >
       {group.faviconUrl ? (
         <Image
