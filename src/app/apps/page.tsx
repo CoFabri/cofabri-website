@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import AppsPageContent from '@/components/marketing/AppsPageContent';
-import { getMarketingApps, getRoadmapFeatures, getServices } from '@/lib/api-client';
+import { getApps, getRoadmapFeatures, getServices } from '@/lib/api-client';
 
 export const metadata: Metadata = {
   title: 'Our Apps',
@@ -30,8 +30,9 @@ export const metadata: Metadata = {
   },
 };
 
+// getApps, not getMarketingApps: /apps is the one marketing page that lists MavenOS.
 export default async function AppsPage() {
-  const [apps, roadmap, services] = await Promise.all([getMarketingApps(), getRoadmapFeatures(), getServices()]);
+  const [apps, roadmap, services] = await Promise.all([getApps(), getRoadmapFeatures(), getServices()]);
 
   return (
     <div className="min-h-screen bg-background">
