@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getMarketingApps } from '@/lib/api-client';
+import { getApps } from '@/lib/api-client';
 
 // Force dynamic rendering for this route
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const apps = await getMarketingApps();
+    const apps = await getApps();
     return NextResponse.json(apps);
   } catch (error) {
     console.error('Error fetching apps:', error);

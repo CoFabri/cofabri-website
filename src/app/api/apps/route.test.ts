@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/api-client', () => ({
-  getMarketingApps: vi.fn(async () => [{ id: 'medoura' }]),
+  getApps: vi.fn(async () => [{ id: 'medoura' }]),
   getApps: vi.fn(async () => [{ id: 'medoura' }, { id: 'maven-os' }]),
 }));
 

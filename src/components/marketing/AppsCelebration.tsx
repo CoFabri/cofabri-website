@@ -13,6 +13,9 @@ export default function AppsCelebration({ apps }: AppsCelebrationProps) {
     // Check if there are any apps launching today
     const today = new Date();
     const launchingToday = apps.filter(app => {
+      // Only celebrate apps that are actually available — a launch date alone
+      // (e.g. an In Development app with a target date) isn't a launch.
+      if (app.status !== 'Live' && app.status !== 'Active') return false;
       if (!app.launchDate) return false;
       const launchDate = new Date(app.launchDate);
       return (
