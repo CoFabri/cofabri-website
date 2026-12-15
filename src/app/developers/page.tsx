@@ -2,7 +2,8 @@
 //
 // Public list of every app's docs. Uses the same public content API the
 // marketing /apps page reads (getApps). The docs of some apps need sign-in by
-// an approved person (lib/developer-portal/gated-apps.ts); their cards say so.
+// a person with an active account there (lib/developer-portal/gated-apps.ts);
+// their cards say so.
 import { Metadata } from 'next';
 import { getApps } from '@/lib/api-client';
 import { publicAppUrl } from '@/lib/developer-portal/fetch-app-spec';

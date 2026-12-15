@@ -70,7 +70,7 @@ function withAbsoluteServer(spec: OpenApiDocument, origin: string): OpenApiDocum
   }
 }
 
-/** The spec of an app whose docs need sign-in. Call only for an approved person. Links go through this site, not the app. */
+/** The spec of an app whose docs need sign-in. Call only after getDocsAccess() said 'allowed'. Links go through this site, not the app. */
 export async function fetchGatedSpec(appId: string, app: GatedApp): Promise<AppSpecResult | AppSpecFailure> {
   try {
     const spec = JSON.parse(await readGatedFile(app, app.files['openapi.json'])) as OpenApiDocument;

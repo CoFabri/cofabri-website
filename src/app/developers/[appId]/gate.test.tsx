@@ -30,7 +30,7 @@ const spec = {
 };
 const refused: DocsAccess[] = [
   { state: 'signed-out' },
-  { state: 'not-approved', email: 'dana@example.com', accountId: '3f1c0c9e-5a3b-4a4e-9a52-1b7f3c0d2a10' },
+  { state: 'no-account', email: 'dana@example.com' },
   { state: 'unavailable' },
 ];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -64,6 +64,7 @@ describe.each(GATED)('%s docs', (appId) => {
       const html = await page(id);
       expect(html).not.toMatch(/\/api\/|openapi|llms|marker|webhook|endpoint/i);
       expect(html).toContain('href="/contact"');
+      if (access.state !== 'unavailable') expect(html).toContain('Ask your CoFabri contact for an');
       expect(html.includes('href="https://api.test/web/account"')).toBe(access.state === 'signed-out');
     }
     for (const name of ['openapi.json', 'llms.txt', 'api-types.ts']) {
@@ -75,8 +76,8 @@ describe.each(GATED)('%s docs', (appId) => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('open for an approved person, reading the app with its own secret, uncached and without following redirects', async () => {
-    state.access = { state: 'approved' };
+  it('open for a person with an active account, reading the app with its own secret, uncached and without following redirects', async () => {
+    state.access = { state: 'allowed' };
     expect(await page(appId)).toContain('/api/v1/marker-path');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).not.toContain('elsewhere.example');
@@ -84,7 +85,7 @@ describe.each(GATED)('%s docs', (appId) => {
   });
 
   it('download is filtered and not cached', async () => {
-    state.access = { state: 'approved' };
+    state.access = { state: 'allowed' };
     const res = await file(appId, 'openapi.json');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
@@ -92,7 +93,7 @@ describe.each(GATED)('%s docs', (appId) => {
   });
 
   it('say the reference is unavailable when the secret is missing or refused', async () => {
-    state.access = { state: 'approved' };
+    state.access = { state: 'allowed' };
     vi.stubEnv(ENV[appId], '');
     expect(await page(appId)).toContain('temporarily unavailable');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -108,7 +109,7 @@ describe.each(GATED)('%s docs', (appId) => {
     ['a challenge page with status 200', () => new Response('<!doctype html><title>Checking</title>')],
     ['JSON that is not a spec', () => new Response('{"code":"unauthorized"}')],
   ])('never save %s as the docs', async (_name, answer) => {
-    state.access = { state: 'approved' };
+    state.access = { state: 'allowed' };
     fetchMock.mockImplementationOnce(async () => answer());
     expect(await page(appId)).toContain('temporarily unavailable');
     expect(store.size).toBe(0);
@@ -122,10 +123,16 @@ describe.each(GATED)('%s docs', (appId) => {
   });
 });
 
-it('Medoura is read under /api/v1/, the path its firewall lets servers use', async () => {
-  state.access = { state: 'approved' };
-  await page('medoura');
-  expect(fetchMock.mock.calls[0][0]).toBe('https://medoura.co/api/v1/openapi.json');
+it.each([
+  ['rx-bridge', 'https://rx-bridge.com'],
+  ['praxis', 'https://praxisnp.co'],
+  ['medoura', 'https://medoura.co'],
+])('%s is read under /api/v1/, the path the firewalls let servers use', async (appId, origin) => {
+  state.access = { state: 'allowed' };
+  await page(appId);
+  expect(fetchMock.mock.calls[0][0]).toBe(`${origin}/api/v1/openapi.json`);
+  for (const name of ['llms.txt', 'api-types.ts']) await file('rx-bridge', name);
+  for (const [url] of fetchMock.mock.calls) expect(url).toContain('/api/v1/');
 });
 
 describe('other apps', () => {
@@ -138,7 +145,7 @@ describe('other apps', () => {
   });
 
   it('a gated app has only its own files', async () => {
-    state.access = { state: 'approved' };
+    state.access = { state: 'allowed' };
     for (const name of ['constructor', '__proto__', '../x', 'llms.txt']) expect((await file('praxis', name)).status).toBe(404);
     expect((await file('constructor', 'openapi.json')).status).toBe(404);
   });

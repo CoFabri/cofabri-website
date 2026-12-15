@@ -6,7 +6,7 @@
 // generated from real route code in that app's own repo (see e.g.
 // rx-bridge's lib/openapi/build-spec.ts); this page never stores a copy.
 //
-// RxBridge, Praxis and Medoura need sign-in by an approved person (lib/developer-portal/gated-apps.ts, docs-access.ts). The
+// RxBridge, Praxis and Medoura need sign-in by a person with an active account in that app (lib/developer-portal/gated-apps.ts, docs-access.ts). The
 // check runs here on the server, before the spec or the guide is touched, so a signed-out visitor's page holds neither. Every
 // other app's docs are public.
 import { Metadata } from 'next';
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: AppDocsPageProps): Promise<Me
   if (isGatedApp(appId) || isGatedApp(app.id)) {
     return {
       title: `${app.name} API reference`,
-      description: `The ${app.name} API docs are for approved developers. Sign in with your CoFabri account to read them.`,
+      description: `The ${app.name} API docs are for people with an active ${app.name} account. Sign in with your CoFabri account to read them.`,
       robots: { index: false, follow: false },
     };
   }
@@ -121,7 +121,7 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
   const gated = getGatedApp(app.id) ?? getGatedApp(appId);
   if (gated) {
     const access = await getDocsAccess(app.id);
-    if (access.state !== 'approved') {
+    if (access.state !== 'allowed') {
       const apiUrl = process.env.COFABRI_API_BASE_URL;
       return <DocsGate appName={app.name} access={access} signInUrl={apiUrl ? `${apiUrl}/web/account` : null} />;
     }

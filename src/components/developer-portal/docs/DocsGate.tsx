@@ -15,13 +15,13 @@ export function DocsGate({
   signInUrl,
 }: {
   appName: string;
-  access: Exclude<DocsAccess, { state: 'approved' }>;
+  access: Exclude<DocsAccess, { state: 'allowed' }>;
   signInUrl: string | null;
 }) {
   const title = {
     'signed-out': `Sign In to Read the ${appName} API Docs`,
-    'not-approved': `Your Account Is Not Approved for the ${appName} API Docs`,
-    unavailable: 'We Could Not Check Your Sign-In',
+    'no-account': `You Need an Active ${appName} Account`,
+    unavailable: 'We Could Not Check Your Access',
   }[access.state];
 
   return (
@@ -34,15 +34,18 @@ export function DocsGate({
       <div className="mt-3 space-y-3 [overflow-wrap:anywhere] text-[15px] leading-relaxed text-muted-foreground">
         {access.state === 'signed-out' ? (
           <>
-            <p>These docs are for approved developers. Sign in with your CoFabri account, then choose Open Developer Portal to come back.</p>
-            <p>Need access? Contact us and tell us who you are and what you are building.</p>
+            <p>
+              The {appName} API docs are for people with an active {appName} account. Sign in with your CoFabri account, then
+              choose Open Developer Portal to come back.
+            </p>
+            <p>No {appName} account? Ask your CoFabri contact for an invite.</p>
           </>
         ) : null}
-        {access.state === 'not-approved' ? (
-          <>
-            <p>You are signed in as {access.email}. To ask for access, contact us and include your account ID:</p>
-            <p className="font-mono text-[13px] text-foreground">{access.accountId}</p>
-          </>
+        {access.state === 'no-account' ? (
+          <p>
+            You are signed in as {access.email}, which has no active {appName} account. Ask your CoFabri contact for an
+            invite.
+          </p>
         ) : null}
         {access.state === 'unavailable' ? <p>Please try again in a few minutes.</p> : null}
       </div>
@@ -53,8 +56,8 @@ export function DocsGate({
             Sign In
           </a>
         ) : null}
-        <Link href="/contact" className={access.state === 'not-approved' ? PRIMARY : SECONDARY}>
-          {access.state === 'unavailable' ? 'Contact Us' : 'Ask for Access'}
+        <Link href="/contact" className={access.state === 'no-account' ? PRIMARY : SECONDARY}>
+          Contact Us
         </Link>
       </div>
     </div>

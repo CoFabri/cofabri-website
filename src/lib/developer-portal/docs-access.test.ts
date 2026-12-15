@@ -2,119 +2,133 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cookie = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('./session', () => ({ getDeveloperPortalAccessToken: async () => cookie.value }));
+vi.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 
-import { getDocsAccess, isApprovedAccount } from './docs-access';
+import { getDocsAccess, resetDocsAccess } from './docs-access';
 
 const ID = '3f1c0c9e-5a3b-4a4e-9a52-1b7f3c0d2a10';
-const OTHER = '11111111-2222-4333-8444-555555555555';
+const EMAIL = 'dana@example.com';
+const APPS = [
+  ['rx-bridge', 'https://rx-bridge.com/api/v1/docs-access', 'RX_BRIDGE_DOCS_SPEC_SECRET'],
+  ['praxis', 'https://praxisnp.co/api/v1/docs-access', 'PRAXIS_DOCS_SPEC_SECRET'],
+  ['medoura', 'https://medoura.co/api/v1/docs-access', 'MEDOURA_DOCS_SPEC_SECRET'],
+] as const;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+type Reply = () => Response | Promise<Response>;
 
-/** Answers the two cofabri-api calls the check makes. */
-function api({ account, staff }: { account: () => Response | Promise<Response>; staff?: () => Response | Promise<Response> }) {
-  const f = vi.fn(async (url: string, init?: RequestInit) => {
-    void init;
-    if (url === 'https://api.test/web/api/account') return account();
-    if (url.startsWith('https://api.test/v1/staff-access/cofabri-website?')) return (staff ?? (() => json({ data: { hasAccess: false } })))();
-    throw new Error(`unexpected call: ${url}`);
-  });
-  vi.stubGlobal('fetch', f);
-  return f;
-}
-const signedIn = () => json({ success: true, id: ID, email: 'dana@example.com' });
+let account: Reply;
+let app: Record<string, Reply>;
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  void init;
+  if (url === 'https://api.test/web/api/account') return account();
+  if (app[url]) return app[url]();
+  throw new Error(`unexpected call: ${url}`);
+});
+const appCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/docs-access'));
+const yes: Reply = () => json({ allowed: true });
+const no: Reply = () => json({ allowed: false });
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z') });
+  resetDocsAccess();
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
   cookie.value = 'session-cookie';
   vi.stubEnv('COFABRI_API_BASE_URL', 'https://api.test');
-  vi.stubEnv('COFABRI_API_KEY', 'site-key');
-  vi.stubEnv('DEVELOPER_DOCS_APPROVED_ACCOUNTS', '');
+  for (const [, , env] of APPS) vi.stubEnv(env, `value-of-${env}`);
+  account = () => json({ success: true, id: ID, email: EMAIL });
+  app = Object.fromEntries(APPS.map(([, url]) => [url, no]));
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('isApprovedAccount', () => {
-  it('matches a whole account id, for every app or for the named one', () => {
-    expect(isApprovedAccount(` ${OTHER} , ${ID.toUpperCase()} `, ID, 'praxis')).toBe(true);
-    expect(isApprovedAccount(`${ID}:rx-bridge`, ID, 'rx-bridge')).toBe(true);
-    expect(isApprovedAccount(`${ID}:rx-bridge`, ID, 'praxis')).toBe(false);
-  });
-
-  it('matches nothing for an empty list, a partial id, a wildcard or an id that is not a uuid', () => {
-    for (const list of [undefined, '', ',', ID.slice(0, 8), '*', `${OTHER}`]) expect(isApprovedAccount(list, ID, 'praxis')).toBe(false);
-    expect(isApprovedAccount('', '', 'praxis')).toBe(false);
-    expect(isApprovedAccount('dana', 'dana', 'praxis')).toBe(false);
-  });
-});
-
 describe('getDocsAccess', () => {
-  it('is signed-out with no cookie, and asks nobody', async () => {
+  it.each(APPS)('%s: asks that app, with its own secret and the person in the body only', async (appId, url, env) => {
+    app[url] = yes;
+    expect(await getDocsAccess(appId)).toEqual({ state: 'allowed' });
+    const [calledUrl, init] = appCalls()[0];
+    expect(calledUrl).toBe(url);
+    expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer value-of-${env}` } });
+    expect(JSON.parse(init!.body as string)).toEqual({ accountId: ID, email: EMAIL });
+  });
+
+  it('an account in one app opens no other app', async () => {
+    app[APPS[0][1]] = yes;
+    expect((await getDocsAccess('rx-bridge')).state).toBe('allowed');
+    expect(await getDocsAccess('praxis')).toEqual({ state: 'no-account', email: EMAIL });
+    expect(await getDocsAccess('medoura')).toEqual({ state: 'no-account', email: EMAIL });
+  });
+
+  it('is signed-out with no cookie or a rejected one, and asks no app', async () => {
+    account = () => json({}, 401);
+    expect(await getDocsAccess('praxis')).toEqual({ state: 'signed-out' });
     cookie.value = null;
-    const f = api({ account: signedIn });
     expect(await getDocsAccess('praxis')).toEqual({ state: 'signed-out' });
-    expect(f).not.toHaveBeenCalled();
+    expect(appCalls()).toHaveLength(0);
   });
 
-  it('is signed-out when cofabri-api rejects the cookie', async () => {
-    api({ account: () => json({}, 401) });
-    expect(await getDocsAccess('praxis')).toEqual({ state: 'signed-out' });
+  it('keeps a yes for three minutes, for that account and app only, and still checks the sign-in', async () => {
+    app[APPS[1][1]] = yes;
+    await getDocsAccess('praxis');
+    app[APPS[1][1]] = no;
+    vi.advanceTimersByTime(2 * 60_000);
+    expect((await getDocsAccess('praxis')).state).toBe('allowed');
+    expect(appCalls()).toHaveLength(1);
+    account = () => json({ id: 'someone-else', email: 'x@example.com' });
+    expect((await getDocsAccess('praxis')).state).toBe('no-account');
+    account = () => json({}, 401);
+    expect((await getDocsAccess('praxis')).state).toBe('signed-out');
+    account = () => json({ id: ID, email: EMAIL });
+    vi.advanceTimersByTime(60_000 + 1);
+    expect((await getDocsAccess('praxis')).state).toBe('no-account');
   });
 
-  it('a central account alone is not approved', async () => {
-    api({ account: signedIn });
-    expect(await getDocsAccess('praxis')).toEqual({ state: 'not-approved', email: 'dana@example.com', accountId: ID });
+  it('never keeps a no', async () => {
+    expect((await getDocsAccess('praxis')).state).toBe('no-account');
+    app[APPS[1][1]] = yes;
+    expect((await getDocsAccess('praxis')).state).toBe('allowed');
   });
 
-  it('approves a listed account without the staff check', async () => {
-    vi.stubEnv('DEVELOPER_DOCS_APPROVED_ACCOUNTS', `${ID}:praxis`);
-    const f = api({ account: signedIn });
-    expect(await getDocsAccess('praxis')).toEqual({ state: 'approved' });
-    expect(f).toHaveBeenCalledTimes(1);
-    expect((await getDocsAccess('medoura')).state).toBe('not-approved');
+  it('stops asking the app when one account refreshes over and over', async () => {
+    for (let i = 0; i < 10; i++) expect((await getDocsAccess('praxis')).state).toBe('no-account');
+    expect((await getDocsAccess('praxis')).state).toBe('unavailable');
+    expect(appCalls()).toHaveLength(10);
+    vi.advanceTimersByTime(5 * 60_000);
+    expect((await getDocsAccess('praxis')).state).toBe('no-account');
   });
 
-  it('never approves by email in the list', async () => {
-    vi.stubEnv('DEVELOPER_DOCS_APPROVED_ACCOUNTS', 'dana@example.com');
-    api({ account: signedIn });
-    expect((await getDocsAccess('praxis')).state).toBe('not-approved');
+  it.each<[string, Reply]>([
+    ['is down', () => Promise.reject(new TypeError('fetch failed'))],
+    ['cannot check (503)', () => json({}, 503)],
+    ['refuses the secret', () => json({ code: 'unauthorized' }, 401)],
+    ['is challenged by its firewall', () => new Response('<html>', { status: 429 })],
+    ['answers with a page', () => new Response('<html>')],
+    ['says something other than true or false', () => json({ allowed: 'true' })],
+  ])('is unavailable, never allowed, when the app %s', async (_name, reply) => {
+    app[APPS[2][1]] = reply;
+    expect(await getDocsAccess('medoura')).toEqual({ state: 'unavailable' });
   });
 
-  it('approves staff with an active grant, using the site key and no cache', async () => {
-    const f = api({ account: signedIn, staff: () => json({ data: { hasAccess: true } }) });
-    expect(await getDocsAccess('praxis')).toEqual({ state: 'approved' });
-    const [url, init] = f.mock.calls[1];
-    expect(url).toContain('email=dana%40example.com');
-    expect(url).toContain('scope=identity');
-    expect(init).toMatchObject({ cache: 'no-store', headers: { Authorization: 'Bearer site-key' } });
+  it.each<[string, Reply]>([
+    ['errors', () => json({}, 500)],
+    ['sends no id', () => json({ email: EMAIL })],
+    ['is down', () => Promise.reject(new TypeError('fetch failed'))],
+  ])('is unavailable when cofabri-api %s', async (_name, reply) => {
+    account = reply;
+    expect(await getDocsAccess('medoura')).toEqual({ state: 'unavailable' });
+    expect(appCalls()).toHaveLength(0);
   });
 
-  it.each([
-    ['403', () => json({}, 403)],
-    ['500', () => json({}, 500)],
-    ['a truthy answer that is not true', () => json({ data: { hasAccess: 'yes' } })],
-    ['an empty answer', () => json({})],
-    ['a page that is not JSON', () => new Response('<html>')],
-    ['a network error', () => Promise.reject(new TypeError('fetch failed'))],
-  ])('fails closed when the staff check gives %s', async (_name, staff) => {
-    api({ account: signedIn, staff });
-    expect((await getDocsAccess('praxis')).state).toBe('not-approved');
-  });
-
-  it.each([
-    ['500', () => json({}, 500)],
-    ['no id', () => json({ email: 'dana@example.com' })],
-    ['a page that is not JSON', () => new Response('<html>')],
-    ['a network error', () => Promise.reject(new TypeError('fetch failed'))],
-  ])('is unavailable, never approved, when the account check gives %s', async (_name, account) => {
-    api({ account, staff: () => json({ data: { hasAccess: true } }) });
-    expect(await getDocsAccess('praxis')).toEqual({ state: 'unavailable' });
-  });
-
-  it('is unavailable when cofabri-api is not configured', async () => {
+  it('is unavailable with a setting missing', async () => {
+    app[APPS[2][1]] = yes;
+    vi.stubEnv('MEDOURA_DOCS_SPEC_SECRET', '');
+    expect(await getDocsAccess('medoura')).toEqual({ state: 'unavailable' });
     vi.stubEnv('COFABRI_API_BASE_URL', '');
-    api({ account: signedIn });
     expect(await getDocsAccess('praxis')).toEqual({ state: 'unavailable' });
   });
 });

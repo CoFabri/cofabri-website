@@ -1,13 +1,16 @@
 // src/lib/developer-portal/gated-apps.ts
 //
-// Apps whose API docs need sign-in by an approved person (see docs-access.ts). Their spec files are closed to the public
+// Apps whose API docs need sign-in by a person with an active account in that app (see docs-access.ts). Their spec files are closed to the public
 // too: each app only answers this server, which sends the app's own secret. The origins are fixed here, not read from the
 // Core record, so a changed record can never send a secret to another host.
 import { unstable_cache } from 'next/cache';
 
 export interface GatedApp {
   origin: string;
-  /** Files an approved developer may read, by the name shown here -> where the app serves them. */
+  /**
+   * Files a person with access may read, by the name shown here -> where the app serves them. All under /api/v1/: the apps'
+   * firewalls let servers through there, and may challenge them elsewhere (Medoura answers /openapi.json with a 429).
+   */
   files: { 'openapi.json': string; 'llms.txt'?: string; 'api-types.ts'?: string };
   /** Name of the environment variable holding the secret shared with that app. */
   secretEnv: string;
@@ -16,17 +19,16 @@ export interface GatedApp {
 const GATED_APPS: Record<string, GatedApp> = {
   'rx-bridge': {
     origin: 'https://rx-bridge.com',
-    files: { 'openapi.json': '/openapi.json', 'llms.txt': '/llms.txt', 'api-types.ts': '/docs/api-types.ts' },
+    files: { 'openapi.json': '/api/v1/openapi.json', 'llms.txt': '/api/v1/llms.txt', 'api-types.ts': '/api/v1/api-types.ts' },
     secretEnv: 'RX_BRIDGE_DOCS_SPEC_SECRET',
   },
   praxis: {
     origin: 'https://praxisnp.co',
-    files: { 'openapi.json': '/openapi.json' },
+    files: { 'openapi.json': '/api/v1/openapi.json' },
     secretEnv: 'PRAXIS_DOCS_SPEC_SECRET',
   },
   medoura: {
     origin: 'https://medoura.co',
-    // Not /openapi.json: Medoura's firewall challenges servers there (429), and lets /api/v1/ through.
     files: { 'openapi.json': '/api/v1/openapi.json' },
     secretEnv: 'MEDOURA_DOCS_SPEC_SECRET',
   },
@@ -43,6 +45,27 @@ export function isGatedApp(appId: string): boolean {
 
 export function gatedFilePath(app: GatedApp, file: string): string | null {
   return Object.hasOwn(app.files, file) ? (app.files[file as keyof GatedApp['files']] ?? null) : null;
+}
+
+/**
+ * Asks the app whether this central account is an active account there. Uses the app's docs secret. Throws unless the app
+ * gives a clear yes or no. The person goes in the body, never in the address.
+ */
+export async function askAppForAccess(app: GatedApp, person: { accountId: string; email: string }): Promise<boolean> {
+  const secret = process.env[app.secretEnv];
+  if (!secret) throw new Error(`${app.secretEnv} is not set`);
+  const res = await fetch(`${app.origin}/api/v1/docs-access`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(person),
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) throw new Error(`${app.origin}/api/v1/docs-access answered ${res.status}`);
+  const { allowed } = (await res.json()) as { allowed?: unknown };
+  if (typeof allowed !== 'boolean') throw new Error(`${app.origin}/api/v1/docs-access sent an unexpected answer`);
+  return allowed;
 }
 
 async function readFromApp(app: GatedApp, path: string): Promise<string> {
@@ -68,7 +91,7 @@ async function readFromApp(app: GatedApp, path: string): Promise<string> {
 }
 
 /**
- * One of a gated app's files, as text. Call only after getDocsAccess() said 'approved'.
+ * One of a gated app's files, as text. Call only after getDocsAccess() said 'allowed'.
  *
  * Kept for 5 minutes in this server's own data cache, which no visitor can reach. Only a good answer is ever saved: when a
  * later read fails (the app is down, its firewall challenges us, the secret is wrong), the last good copy stays in use.

@@ -1,6 +1,6 @@
 // GET /developers/<app>/files/<openapi.json | llms.txt | api-types.ts>
 //
-// Downloads for approved developers of a gated app. The app's own copy only answers this server, so this is the one place
+// Downloads for people with an active account in a gated app. The app's own copy only answers this server, so this is the one place
 // they can get it. Apps with public docs have no files here; their spec is at the app's own address.
 import { NextResponse } from 'next/server';
 import { getDocsAccess } from '@/lib/developer-portal/docs-access';
@@ -21,8 +21,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
 
   const access = await getDocsAccess(appId);
   if (access.state === 'signed-out') return say('Sign in to read this file.', 401);
-  if (access.state === 'unavailable') return say('We could not check your sign-in. Try again in a few minutes.', 503);
-  if (access.state !== 'approved') return say('Your account is not approved to read this file.', 403);
+  if (access.state === 'unavailable') return say('We could not check your access. Try again in a few minutes.', 503);
+  if (access.state !== 'allowed') return say('You need an active account in this app to read this file.', 403);
 
   const path = gatedFilePath(app, file);
   if (!path) return say('Not found.', 404);
