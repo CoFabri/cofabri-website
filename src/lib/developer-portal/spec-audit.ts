@@ -7,7 +7,7 @@
 
 import type { OpenApiDocument, OpenApiOperation } from './openapi-types';
 
-export type StrippedKind = 'path' | 'operation' | 'tag' | 'secret';
+export type StrippedKind = 'path' | 'operation' | 'tag' | 'scheme' | 'secret';
 
 export interface StrippedItem {
   kind: StrippedKind;
@@ -37,6 +37,32 @@ const HIDDEN_OPERATION_ID = /^(internal|staff|platformAdmin|platform[_-]admin|cr
 
 /** Extension keys that, when truthy, mark a path item or operation as not for the public. */
 const HIDDEN_EXTENSIONS = ['x-internal', 'x-hidden', 'x-staff-only', 'x-platform-admin', 'x-admin-only', 'x-private'];
+
+/**
+ * Platform-level operations: ones CoFabri's own apps use with a platform key, such as creating a customer and handing back
+ * a working API key. They are recognised by the credential they ask for, or by calling themselves platform-level.
+ */
+const PLATFORM_CREDENTIAL = /bootstrap|provision|platform|internal|master[-_ ]?key|cron/i;
+const PLATFORM_LEVEL_TEXT = /\bplatform[- ](?:level|wide)\b/i;
+
+function platformSchemes(spec: OpenApiDocument): Set<string> {
+  const schemes = isPlainObject(spec.components?.securitySchemes) ? spec.components.securitySchemes : {};
+  return new Set(
+    Object.entries(schemes)
+      .filter(([name, s]) => PLATFORM_CREDENTIAL.test(name) || PLATFORM_CREDENTIAL.test(s?.name ?? '') || PLATFORM_LEVEL_TEXT.test(s?.description ?? ''))
+      .map(([name]) => name),
+  );
+}
+
+function platformReason(op: OpenApiOperation, schemes: Set<string>): string | null {
+  const security = (op as { security?: unknown }).security;
+  const used = (Array.isArray(security) ? security : []).flatMap((s) => (isPlainObject(s) ? Object.keys(s) : []));
+  const scheme = used.find((name) => schemes.has(name) || PLATFORM_CREDENTIAL.test(name));
+  if (scheme) return `platform credential "${scheme}"`;
+  const header = (Array.isArray(op.parameters) ? op.parameters : []).find((p) => p?.in === 'header' && PLATFORM_CREDENTIAL.test(p.name ?? ''));
+  if (header) return `platform credential "${header.name}"`;
+  return PLATFORM_LEVEL_TEXT.test(`${op.summary ?? ''}\n${op.description ?? ''}`) ? 'described as platform-level' : null;
+}
 
 interface SecretRule {
   name: string;
@@ -128,6 +154,8 @@ export function sanitizePublicSpecWithReport(spec: OpenApiDocument): SanitizeRes
   const stripped: StrippedItem[] = [];
   if (!isPlainObject(spec) || !isPlainObject(spec.paths)) return { spec, stripped };
 
+  const schemes = platformSchemes(spec);
+
   // 1. Drop hidden paths and operations.
   let pathsChanged = false;
   const nextPaths: OpenApiDocument['paths'] = {};
@@ -150,7 +178,7 @@ export function sanitizePublicSpecWithReport(spec: OpenApiDocument): SanitizeRes
         nextItem[key] = value as OpenApiOperation;
         continue;
       }
-      const reason = operationReason(path, value as OpenApiOperation);
+      const reason = operationReason(path, value as OpenApiOperation) ?? platformReason(value as OpenApiOperation, schemes);
       if (reason) {
         stripped.push({ kind: 'operation', where: `${key.toUpperCase()} ${path}`, reason });
         itemChanged = true;
@@ -174,14 +202,22 @@ export function sanitizePublicSpecWithReport(spec: OpenApiDocument): SanitizeRes
   // 2. Drop hidden tag declarations.
   if (Array.isArray(working.tags)) {
     const keptTags = working.tags.filter((t) => {
-      const hidden = typeof t?.name === 'string' && HIDDEN_TAGS.has(t.name.trim().toLowerCase());
+      const hidden =
+        typeof t?.name === 'string' && (HIDDEN_TAGS.has(t.name.trim().toLowerCase()) || PLATFORM_LEVEL_TEXT.test(t.description ?? ''));
       if (hidden) stripped.push({ kind: 'tag', where: t.name, reason: 'hidden tag' });
       return !hidden;
     });
     if (keptTags.length !== working.tags.length) working = { ...working, tags: keptTags };
   }
 
-  // 3. Redact secret-like strings anywhere in the document.
+  // 3. Drop the platform credentials themselves.
+  if (schemes.size > 0) {
+    const kept = Object.fromEntries(Object.entries(working.components?.securitySchemes ?? {}).filter(([name]) => !schemes.has(name)));
+    for (const name of schemes) stripped.push({ kind: 'scheme', where: name, reason: 'platform credential' });
+    working = { ...working, components: { ...working.components, securitySchemes: kept } };
+  }
+
+  // 4. Redact secret-like strings anywhere in the document.
   const redacted = redactDeep(working, '', stripped) as OpenApiDocument;
   return { spec: redacted, stripped };
 }

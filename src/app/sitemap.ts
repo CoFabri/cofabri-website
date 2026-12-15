@@ -10,7 +10,8 @@ const baseUrl = 'https://cofabri.com'
  * made-up one.
  *
  * /support, /status and /legal (and its documents) are noindex, so they are
- * deliberately absent from the sitemap.
+ * deliberately absent from the sitemap. So are the developer docs that need
+ * sign-in (lib/developer-portal/gated-apps.ts).
  */
 const STATIC_PAGES: {
   path: string

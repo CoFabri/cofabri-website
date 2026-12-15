@@ -1,16 +1,13 @@
 // src/app/developers/page.tsx
 //
-// Public, no sign-in required. The old gate here (central session cookie,
-// SignedOutHero) protected the index page, but not the actual content --
-// every app that publishes real docs wants them found (that's the point of
-// a partner API), so once a doc is public at its own domain, gating this
-// index in front of it was security through obscurity, not real access
-// control (real access control is each app's own API keys). Uses the same
-// public content API the marketing /apps page reads (getApps), now that
-// apps.documentation is exposed on it.
+// Public list of every app's docs. Uses the same public content API the
+// marketing /apps page reads (getApps). The docs of some apps need sign-in by
+// a person with an active account there (lib/developer-portal/gated-apps.ts);
+// their cards say so.
 import { Metadata } from 'next';
 import { getApps } from '@/lib/api-client';
 import { publicAppUrl } from '@/lib/developer-portal/fetch-app-spec';
+import { isGatedApp } from '@/lib/developer-portal/gated-apps';
 import { AppCard } from '@/components/developer-portal/AppCard';
 import type { DeveloperPortalApp } from '@/lib/developer-portal/types';
 
@@ -31,6 +28,7 @@ function toDirectoryApp(app: Awaited<ReturnType<typeof getApps>>[number]): Devel
     appUrl: publicAppUrl(app.id, app.url) ?? null,
     description: app.description ?? null,
     apiDocsUrl: app.documentation ?? null,
+    signInNeeded: isGatedApp(app.id),
   };
 }
 

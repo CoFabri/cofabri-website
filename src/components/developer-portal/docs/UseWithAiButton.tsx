@@ -11,7 +11,10 @@
 import { useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-function buildPrompt(appName: string, specUrl: string, llmsTxtUrl: string | null): string {
+function buildPrompt(appName: string, specUrl: string, llmsTxtUrl: string | null, signInNeeded: boolean): string {
+  if (signInNeeded) {
+    return `I'm integrating with the ${appName} API. I've attached its openapi.json (OpenAPI 3.1). Read it before writing any code, and use the real endpoints, parameters, and schemas from it -- don't guess at the API shape.`;
+  }
   return `I'm integrating with the ${appName} API. Before writing any code, fetch and read its live reference:
 
 - OpenAPI 3.1 spec: ${specUrl}
@@ -19,12 +22,22 @@ ${llmsTxtUrl ? `- Plain-text endpoint index: ${llmsTxtUrl}\n` : ''}
 Use the real endpoints, parameters, and schemas from those URLs -- don't guess at the API shape.`;
 }
 
-export function UseWithAiButton({ appName, specUrl, llmsTxtUrl }: { appName: string; specUrl: string; llmsTxtUrl: string | null }) {
+export function UseWithAiButton({
+  appName,
+  specUrl,
+  llmsTxtUrl,
+  signInNeeded = false,
+}: {
+  appName: string;
+  specUrl: string;
+  llmsTxtUrl: string | null;
+  signInNeeded?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copyPrompt() {
     try {
-      await navigator.clipboard.writeText(buildPrompt(appName, specUrl, llmsTxtUrl));
+      await navigator.clipboard.writeText(buildPrompt(appName, specUrl, llmsTxtUrl, signInNeeded));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -46,7 +59,7 @@ export function UseWithAiButton({ appName, specUrl, llmsTxtUrl }: { appName: str
       <DropdownMenuContent align="end" className="w-[300px]">
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); copyPrompt(); }} className="flex-col items-start gap-0.5 py-2.5">
           <span className="text-[13.5px] font-semibold">{copied ? 'Copied!' : 'Copy prompt for AI'}</span>
-          <span className="text-[12px] text-muted-foreground">Paste into Claude, ChatGPT, or your editor</span>
+          <span className="text-[12px] text-muted-foreground">{signInNeeded ? 'Attach openapi.json when you paste it' : 'Paste into Claude, ChatGPT, or your editor'}</span>
         </DropdownMenuItem>
         {llmsTxtUrl ? (
           <DropdownMenuItem asChild className="flex-col items-start gap-0.5 py-2.5">

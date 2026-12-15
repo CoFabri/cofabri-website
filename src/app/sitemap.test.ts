@@ -32,6 +32,11 @@ describe('sitemap', () => {
     expect(urls).toContain('https://cofabri.com/knowledge-base/a-guide');
   });
 
+  it('leaves out the developer docs that need sign-in', async () => {
+    const urls = (await sitemap()).map((e) => e.url);
+    for (const id of ['rx-bridge', 'praxis', 'medoura']) expect(urls).not.toContain(`https://cofabri.com/developers/${id}`);
+  });
+
   it('lists /services and each service page, and keeps services out of /apps', async () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain('https://cofabri.com/services');

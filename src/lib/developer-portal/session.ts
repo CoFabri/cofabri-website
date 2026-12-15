@@ -10,8 +10,8 @@
 // "signed out" here; cofabri-api's own 401 is what tells them apart.
 //
 // Used by the sitewide Navbar (account/@lib/account/identity.ts) to render
-// real identity when signed in. /developers itself no longer needs this --
-// it's public now, not gated behind sign-in (see that page's own comment).
+// real identity when signed in, and by docs-access.ts to decide who may read
+// the docs of a gated app.
 
 import { cookies } from 'next/headers';
 
