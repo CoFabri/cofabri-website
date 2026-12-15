@@ -65,7 +65,8 @@ describe.each(GATED)('%s docs', (appId) => {
       expect(html).not.toMatch(/\/api\/|openapi|llms|marker|webhook|endpoint/i);
       expect(html).toContain('href="/contact"');
       if (access.state !== 'unavailable') expect(html).toContain('Ask your CoFabri contact for an');
-      expect(html.includes('href="https://api.test/web/account"')).toBe(access.state === 'signed-out');
+      expect(html.includes(`href="https://api.test/web/account?returnDocs=${appId}"`)).toBe(access.state === 'signed-out');
+      expect(html).not.toContain('Open Developer Portal');
     }
     for (const name of ['openapi.json', 'llms.txt', 'api-types.ts']) {
       const res = await file(appId, name);

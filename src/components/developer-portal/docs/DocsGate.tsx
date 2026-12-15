@@ -35,8 +35,8 @@ export function DocsGate({
         {access.state === 'signed-out' ? (
           <>
             <p>
-              The {appName} API docs are for people with an active {appName} account. Sign in with your CoFabri account, then
-              choose Open Developer Portal to come back.
+              The {appName} API docs are for people with an active {appName} account. Sign in with your CoFabri account to
+              read them.
             </p>
             <p>No {appName} account? Ask your CoFabri contact for an invite.</p>
           </>
