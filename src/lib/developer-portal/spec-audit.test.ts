@@ -166,3 +166,36 @@ describe('sanitizePublicSpec: secret redaction', () => {
     expect(out.info).toBe(spec.info);
   });
 });
+
+describe('sanitizePublicSpec: platform-level endpoints', () => {
+  const scheme = { type: 'apiKey', in: 'header', name: 'x-provision-bootstrap-key' };
+
+  it('drops an endpoint that takes a platform key, its tag and the key itself (Praxis, as it was published)', () => {
+    const spec = base({
+      tags: [{ name: 'Tasks' }, { name: 'Partner', description: 'Platform-level partner tenant provisioning.' }],
+      components: { securitySchemes: { apiKeyBearer: { type: 'http', scheme: 'bearer' }, provisionBootstrapKey: scheme } },
+    });
+    spec.paths['/api/v1/partner/connections'] = { post: { tags: ['Partner'], security: [{ provisionBootstrapKey: [] }] } as never };
+    const { spec: out, stripped } = sanitizePublicSpecWithReport(spec);
+    expect(JSON.stringify(out)).not.toMatch(/partner|bootstrap|provision/i);
+    expect(Object.keys(out.components!.securitySchemes!)).toEqual(['apiKeyBearer']);
+    expect(Object.keys(out.paths)).toEqual(['/tasks']);
+    expect(stripped.map((s) => s.kind)).toEqual(['operation', 'tag', 'scheme']);
+  });
+
+  it.each([
+    ['a header named for a platform key behind a plain scheme name', { security: [{ keyTwo: [] }] }],
+    ['a header parameter', { parameters: [{ in: 'header', name: 'X-Platform-Key' }] }],
+    ['its own description', { description: 'Platform-level: gated by a single key.' }],
+  ])('recognises one by %s', (_name, marks) => {
+    const spec = base({ components: { securitySchemes: { keyTwo: scheme } } });
+    spec.paths['/accounts'] = { post: marks as never };
+    expect(sanitizePublicSpec(spec).paths['/accounts']).toBeUndefined();
+  });
+
+  it('keeps ordinary key-protected endpoints', () => {
+    const spec = base({ components: { securitySchemes: { apiKeyHeader: { type: 'apiKey', in: 'header', name: 'x-api-key' } } } });
+    spec.paths['/a'] = { get: { security: [{ apiKeyHeader: [] }], parameters: [{ in: 'header', name: 'Idempotency-Key' }] } as never };
+    expect(sanitizePublicSpec(spec)).toBe(spec);
+  });
+});

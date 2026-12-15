@@ -6,20 +6,21 @@
 // generated from real route code in that app's own repo (see e.g.
 // rx-bridge's lib/openapi/build-spec.ts); this page never stores a copy.
 //
-// Public, not gated behind the central developer-portal sign-in: the spec
-// this renders is itself served unauthenticated at the app's own domain
-// (that's the whole point -- "publicly readable, no auth required"), so
-// gating the rendered version here would be a real regression versus an
-// app's previous, already-public docs page.
+// RxBridge, Praxis and Medoura need sign-in by an approved person (lib/developer-portal/gated-apps.ts, docs-access.ts). The
+// check runs here on the server, before the spec or the guide is touched, so a signed-out visitor's page holds neither. Every
+// other app's docs are public.
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getApp } from '@/lib/api-client';
-import { fetchAppSpec, publicAppUrl, type AppSpecFailureReason } from '@/lib/developer-portal/fetch-app-spec';
+import { fetchAppSpec, fetchGatedSpec, publicAppUrl, type AppSpecFailureReason } from '@/lib/developer-portal/fetch-app-spec';
+import { getDocsAccess } from '@/lib/developer-portal/docs-access';
+import { getGatedApp, isGatedApp } from '@/lib/developer-portal/gated-apps';
 import { flattenEndpoints, groupByTag } from '@/lib/developer-portal/openapi-types';
 import { sanitizePublicSpec } from '@/lib/developer-portal/spec-audit';
 import { getAppGuide } from '@/lib/developer-portal/guides';
 import { AppMonogram } from '@/components/developer-portal/AppMonogram';
+import { DocsGate } from '@/components/developer-portal/docs/DocsGate';
 import { DocsSidebar } from '@/components/developer-portal/docs/DocsSidebar';
 import { UseWithAiButton } from '@/components/developer-portal/docs/UseWithAiButton';
 import { AiPanel } from '@/components/developer-portal/docs/AiPanel';
@@ -35,6 +36,13 @@ export async function generateMetadata({ params }: AppDocsPageProps): Promise<Me
   const { appId } = await params;
   const app = await getApp(appId);
   if (!app) return { title: 'API Reference' };
+  if (isGatedApp(appId) || isGatedApp(app.id)) {
+    return {
+      title: `${app.name} API reference`,
+      description: `The ${app.name} API docs are for approved developers. Sign in with your CoFabri account to read them.`,
+      robots: { index: false, follow: false },
+    };
+  }
   return {
     title: `${app.name} API reference`,
     description: `Machine-readable API reference for ${app.name}, generated from its live OpenAPI spec. Look up endpoints, request fields and responses before you build against it.`,
@@ -110,7 +118,16 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
   const app = await getApp(appId);
   if (!app) notFound();
 
-  const specResult = await fetchAppSpec(app.url, appId);
+  const gated = getGatedApp(app.id) ?? getGatedApp(appId);
+  if (gated) {
+    const access = await getDocsAccess(app.id);
+    if (access.state !== 'approved') {
+      const apiUrl = process.env.COFABRI_API_BASE_URL;
+      return <DocsGate appName={app.name} access={access} signInUrl={apiUrl ? `${apiUrl}/web/account` : null} />;
+    }
+  }
+
+  const specResult = gated ? await fetchGatedSpec(app.id, gated) : await fetchAppSpec(app.url, appId);
   const guide = getAppGuide(appId);
 
   if (!specResult.ok) {
@@ -119,6 +136,7 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
 
   // Defence in depth: anything an app's spec marks internal, and anything shaped like a secret, never renders. A clean spec comes back untouched.
   const { specUrl, llmsTxtUrl } = specResult;
+  const typesUrl = gated?.files['api-types.ts'] ? `/developers/${app.id}/files/api-types.ts` : null;
   const spec = sanitizePublicSpec(specResult.spec);
   const endpoints = flattenEndpoints(spec);
   const groups = groupByTag(endpoints);
@@ -138,7 +156,7 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
           <span className="hidden flex-none rounded-md bg-muted px-2 py-0.5 font-mono text-[12px] text-muted-foreground min-[480px]:inline">v{spec.info.version}</span>
         </div>
         <div className="flex flex-none items-center gap-2">
-          <UseWithAiButton appName={app.name} specUrl={specUrl} llmsTxtUrl={llmsTxtUrl} />
+          <UseWithAiButton appName={app.name} specUrl={specUrl} llmsTxtUrl={llmsTxtUrl} signInNeeded={gated !== null} />
         </div>
       </header>
 
@@ -194,7 +212,7 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
         </main>
 
         <aside className="hidden shrink-0 border-l border-border py-8 pl-5 xl:block xl:w-[280px]">
-          <AiPanel specUrl={specUrl} llmsTxtUrl={llmsTxtUrl} />
+          <AiPanel specUrl={specUrl} llmsTxtUrl={llmsTxtUrl} typesUrl={typesUrl} signInNeeded={gated !== null} />
         </aside>
       </div>
     </div>

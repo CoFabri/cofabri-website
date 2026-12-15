@@ -3,10 +3,22 @@
 // Only lists entries this app actually publishes -- no MCP row, no
 // llms-full.txt row, unless/until a real one exists to point at.
 
-export function AiPanel({ specUrl, llmsTxtUrl }: { specUrl: string; llmsTxtUrl: string | null }) {
+export function AiPanel({
+  specUrl,
+  llmsTxtUrl,
+  typesUrl = null,
+  signInNeeded = false,
+}: {
+  specUrl: string;
+  llmsTxtUrl: string | null;
+  typesUrl?: string | null;
+  /** The links only work for a signed-in person, so an assistant cannot fetch them itself. */
+  signInNeeded?: boolean;
+}) {
   const items = [
     ...(llmsTxtUrl ? [{ href: llmsTxtUrl, label: 'llms.txt', desc: 'Flat index for an agent to crawl' }] : []),
     { href: specUrl, label: 'openapi.json', desc: 'Full OpenAPI 3.1 spec' },
+    ...(typesUrl ? [{ href: typesUrl, label: 'api-types.ts', desc: 'TypeScript types' }] : []),
   ];
 
   return (
@@ -17,7 +29,9 @@ export function AiPanel({ specUrl, llmsTxtUrl }: { specUrl: string; llmsTxtUrl: 
           <span className="text-[14.5px] font-semibold text-foreground">Use these docs with AI</span>
         </div>
         <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
-          Hand the spec to an assistant, or fetch it directly from your integration.
+          {signInNeeded
+            ? 'Download a file and attach it for your assistant. The links only work while you are signed in.'
+            : 'Hand the spec to an assistant, or fetch it directly from your integration.'}
         </p>
       </div>
       <div className="flex flex-col">

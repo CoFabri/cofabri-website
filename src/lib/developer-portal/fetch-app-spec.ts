@@ -8,6 +8,7 @@
 // other cofabri-api reads) keeps every app from being hit on every request
 // without going stale for long if a spec changes.
 
+import { readGatedFile, type GatedApp } from './gated-apps';
 import type { OpenApiDocument } from './openapi-types';
 
 export interface AppSpecResult {
@@ -66,6 +67,22 @@ function withAbsoluteServer(spec: OpenApiDocument, origin: string): OpenApiDocum
     return { ...spec, servers: [{ ...first, url: resolved }, ...(spec.servers?.slice(1) ?? [])] };
   } catch {
     return spec;
+  }
+}
+
+/** The spec of an app whose docs need sign-in. Call only for an approved person. Links go through this site, not the app. */
+export async function fetchGatedSpec(appId: string, app: GatedApp): Promise<AppSpecResult | AppSpecFailure> {
+  try {
+    const spec = JSON.parse(await readGatedFile(app, app.files['openapi.json'])) as OpenApiDocument;
+    return {
+      ok: true,
+      spec: withAbsoluteServer(spec, app.origin),
+      specUrl: `/developers/${appId}/files/openapi.json`,
+      llmsTxtUrl: app.files['llms.txt'] ? `/developers/${appId}/files/llms.txt` : null,
+    };
+  } catch (error) {
+    console.error(`Developer docs: could not load the ${appId} spec:`, error instanceof Error ? error.message : 'unknown error');
+    return { ok: false, reason: 'unreachable' };
   }
 }
 

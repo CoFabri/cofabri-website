@@ -41,12 +41,15 @@ export function AppCard({ app }: { app: DeveloperPortalApp }) {
 
       <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-4">
         {hasDocs ? (
+          <>
           <a
             href={safeHref(app.apiDocsUrl)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-accent-hover"
           >
             View API Docs
           </a>
+          {app.signInNeeded ? <span className="text-xs text-muted-foreground">Sign-in needed</span> : null}
+          </>
         ) : (
           <span className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <span className="size-1.5 rounded-full bg-border-strong" aria-hidden="true" />

@@ -8,4 +8,6 @@ export interface DeveloperPortalApp {
   appUrl: string | null;
   description: string | null;
   apiDocsUrl: string | null;
+  /** The docs open only for a signed-in, approved person. */
+  signInNeeded: boolean;
 }
