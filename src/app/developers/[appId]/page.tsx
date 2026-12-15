@@ -123,7 +123,9 @@ export default async function AppDocsPage({ params }: AppDocsPageProps) {
     const access = await getDocsAccess(app.id);
     if (access.state !== 'allowed') {
       const apiUrl = process.env.COFABRI_API_BASE_URL;
-      return <DocsGate appName={app.name} access={access} signInUrl={apiUrl ? `${apiUrl}/web/account` : null} />;
+      // returnDocs: sign-in ends back here. cofabri-api knows the app ids (its utils/returnDocs.js) and ignores any other.
+      const signInUrl = apiUrl ? `${apiUrl}/web/account?returnDocs=${encodeURIComponent(app.id)}` : null;
+      return <DocsGate appName={app.name} access={access} signInUrl={signInUrl} />;
     }
   }
 
