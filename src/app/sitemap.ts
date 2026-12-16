@@ -9,7 +9,7 @@ const baseUrl = 'https://cofabri.com'
  * roadmaps, changelog, knowledge base index) carry no lastmod rather than a
  * made-up one.
  *
- * /support, /status and /legal (and its documents) are noindex, so they are
+ * /support, /status, /security and /legal (and its documents) are noindex, so they are
  * deliberately absent from the sitemap. So are the developer docs that need
  * sign-in (lib/developer-portal/gated-apps.ts).
  */

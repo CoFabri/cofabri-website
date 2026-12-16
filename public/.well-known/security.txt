@@ -1,0 +1,5 @@
+Contact: mailto:security@cofabri.com
+Expires: 2027-12-11T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://cofabri.com/.well-known/security.txt
+Policy: https://cofabri.com/security

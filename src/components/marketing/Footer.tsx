@@ -15,6 +15,7 @@ const navigation = [
   { name: 'Changelog', href: '/changelog', icon: SparklesIcon },
   { name: 'Knowledge Base', href: '/knowledge-base', icon: BookOpenIcon },
   { name: 'Legal', href: '/legal', icon: DocumentTextIcon },
+  { name: 'Security', href: '/security', icon: DocumentTextIcon },
   { name: 'Support', href: '/support', icon: LifebuoyIcon },
 ];
 

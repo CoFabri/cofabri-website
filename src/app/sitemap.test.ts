@@ -51,7 +51,7 @@ describe('sitemap', () => {
 
   it('leaves out noindex pages and legal documents', async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    for (const path of ['/support', '/status', '/legal']) {
+    for (const path of ['/support', '/status', '/legal', '/security']) {
       expect(urls).not.toContain(`https://cofabri.com${path}`);
     }
     expect(urls.some((u) => u.includes('/legal'))).toBe(false);
