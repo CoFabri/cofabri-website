@@ -148,14 +148,14 @@ const Navbar = ({
       <nav className="max-w-[1200px] mx-auto px-4 min-[360px]:px-6 sm:px-10 h-[68px] flex items-center justify-between gap-3 min-[360px]:gap-6">
         <div className="flex items-center flex-shrink-0">{ink && inkLogo ? inkLogo : logo}</div>
 
-        <ul className="hidden lg:flex duo:hidden items-center gap-1">
+        <ul className="hidden lg:flex duo:hidden items-center gap-1 xl:gap-1.5">
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
               <li key={item.name}>
                 <Link
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[15px] font-medium leading-none transition-colors duration-200 xl:px-3.5 pointer-coarse:min-h-11 ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[15px] font-medium leading-none transition-colors duration-200 xl:px-3.5 pointer-coarse:min-h-11 ${
                     ink
                       ? isActive(item.href)
                         ? 'bg-white/10 text-white'

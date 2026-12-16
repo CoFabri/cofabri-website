@@ -51,17 +51,17 @@ const Footer = () => {
       </div>
 
       <div className="border-t border-[#35424C]">
-        <div className="max-w-[1200px] mx-auto px-6 sm:px-10 py-9 flex flex-col md:flex-row duo:flex-col duo:items-start items-center justify-between gap-6">
+        <div className="max-w-[1200px] mx-auto px-6 sm:px-10 py-9 flex flex-col lg:flex-row duo:flex-col duo:items-start items-center justify-between gap-6">
           <CofabriLogo variant="mark" tone="dark" height={40} href="/" />
 
-          <ul className="flex items-center gap-6 flex-wrap justify-center duo:justify-start duo:max-w-[500px] text-sm">
+          <ul className="grid grid-cols-2 justify-items-center gap-x-8 gap-y-2 sm:grid-cols-[repeat(5,auto)] sm:justify-items-start duo:max-w-[500px] text-sm">
             {navigation.map((item) => {
               const Icon = item.icon;
               return (
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className={`flex items-center gap-1.5 transition-colors duration-200 ${
+                    className={`flex items-center gap-1.5 whitespace-nowrap py-1.5 transition-colors duration-200 ${
                       item.featured ? 'text-white' : 'text-[#B4BEC6] hover:text-white'
                     }`}
                   >
